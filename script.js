@@ -20,13 +20,13 @@ const projects = [
     thumb: "linear-gradient(135deg, #3216da, #1b8a46)"
   },
   {
-    title: "42 KL Rush Project",
-    icon: "💻",
+    title: "Website Collection",
+    icon: "🌐",
     category: "website",
-    tags: ["Website", "Programming", "Team"],
-    description: "A collaborative project built during the 42 KL rush.",
-    status: "● Repository",
-    link: "https://github.com/eyt-li/42-KL-Rush-Project",
+    tags: ["Website", "Responsive", "Collection"],
+    description: "A neon-styled showcase of websites created and maintained.",
+    status: "● Live",
+    link: "projects/websites/",
     thumb: "linear-gradient(135deg, #1e1a30, #154a62)"
   }
 ];
