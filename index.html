@@ -3,169 +3,71 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Eyt Li — developer portfolio featuring web games and apps.">
-  <title>Eyt Li — Developer Portfolio</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2317171a'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Georgia,serif' font-size='32' font-style='italic' fill='%23d4ff38'%3Ee%3C/text%3E%3C/svg%3E">
+  <meta name="description" content="Eyt Li — websites, apps, and games.">
+  <title>Eyt Li — Project Portfolio</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="noise" aria-hidden="true"></div>
+  <canvas id="particles" aria-hidden="true"></canvas>
+  <div class="scanlines" aria-hidden="true"></div>
 
-  <header class="nav">
-    <a class="brand" href="#top" aria-label="Back to top">
-      <span class="brand-mark">e<span>l</span></span>
-      <span>Eyt Li</span>
-    </a>
-    <nav aria-label="Main navigation">
-      <a href="#work">Work</a>
-      <a href="#about">About</a>
-      <a class="nav-github" href="https://github.com/eyt-li" target="_blank" rel="noreferrer">GitHub <span>↗</span></a>
+  <div class="container">
+    <nav>
+      <a class="nav-logo" href="#top">Eyt<span>Li</span></a>
+      <ul class="nav-links">
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="https://github.com/eyt-li" target="_blank" rel="noreferrer">GitHub ↗</a></li>
+      </ul>
     </nav>
-  </header>
 
-  <main id="top">
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow"><span></span> Available for projects</p>
-        <h1>I build things<br>for the <em>web.</em></h1>
-        <p class="intro">A developer creating playful games, useful apps, and experiences that make the internet a little more interesting.</p>
-        <div class="hero-actions">
-          <a class="button button-primary" href="#work">Explore work <span>↓</span></a>
-          <a class="text-link" href="https://github.com/eyt-li" target="_blank" rel="noreferrer">View GitHub <span>↗</span></a>
+    <main id="top">
+      <section class="hero">
+        <div class="hero-badge">● Independent Developer</div>
+        <h1>My <span class="accent">Project</span> Vault</h1>
+        <p>A showcase of websites, apps, and games built with code, curiosity, and plenty of late nights.</p>
+        <div class="hero-buttons">
+          <a href="#projects" class="btn btn-primary">Explore Projects</a>
+          <a href="#about" class="btn btn-secondary">About Me</a>
         </div>
-      </div>
+      </section>
 
-      <div class="hero-art" aria-label="Featured project preview">
-        <div class="orb orb-one"></div>
-        <div class="orb orb-two"></div>
-        <div class="console">
-          <div class="console-bar">
-            <div class="console-dots"><i></i><i></i><i></i></div>
-            <span>eyt-li / games</span>
-          </div>
-          <div class="console-screen">
-            <div class="grid"></div>
-            <div class="crosshair"><i></i><i></i></div>
-            <div class="game-card-mini">
-              <span class="mini-label">Featured</span>
-              <strong>RIOT ARENA</strong>
-              <span class="mini-status">LIVE NOW</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="work" id="work">
-      <div class="section-heading">
-        <div>
-          <p class="section-kicker">Selected projects</p>
-          <h2>Things I've made</h2>
+      <section class="projects-section" id="projects">
+        <div class="section-title">
+          <h2>Selected Projects</h2>
+          <span class="line"></span>
         </div>
         <div class="filters" aria-label="Filter projects">
           <button class="filter active" data-filter="all">All</button>
-          <button class="filter" data-filter="game">Games</button>
+          <button class="filter" data-filter="website">Websites</button>
           <button class="filter" data-filter="app">Apps</button>
+          <button class="filter" data-filter="game">Games</button>
         </div>
-      </div>
+        <div class="projects-grid" id="projectsGrid"></div>
+      </section>
 
-      <div class="project-grid">
-        <article class="project featured" data-category="game">
-          <a class="project-link" href="https://eyt-li.github.io/Games/" target="_blank" rel="noreferrer" aria-label="View Game Collection">
-            <div class="project-image arena">
-              <span class="project-number">01</span>
-              <div class="arena-title">RIOT<br><b>ARENA</b></div>
-              <div class="arena-ring"></div>
-              <span class="project-arrow">↗</span>
-            </div>
-            <div class="project-meta">
-              <div>
-                <h3>Game Collection</h3>
-                <p>Arcade games and interactive experiments</p>
-              </div>
-              <span class="tag">Featured</span>
-            </div>
-          </a>
-        </article>
-
-        <article class="project" data-category="game">
-          <a class="project-link" href="https://eyt-li.github.io/Games/games/Anti-Platformer.html" target="_blank" rel="noreferrer" aria-label="View Anti-Platformer">
-            <div class="project-image anti">
-              <span class="project-number">02</span>
-              <div class="jump-block"></div>
-              <div class="ground"></div>
-              <span class="project-arrow">↗</span>
-            </div>
-            <div class="project-meta">
-              <div>
-                <h3>Anti-Platformer</h3>
-                <p>A twisted platform challenge</p>
-              </div>
-              <span class="tag">Game</span>
-            </div>
-          </a>
-        </article>
-
-        <article class="project" data-category="app">
-          <a class="project-link" href="https://eyt-li.github.io/Games/games/Match-Scheduler.html" target="_blank" rel="noreferrer" aria-label="View Match Scheduler">
-            <div class="project-image scheduler">
-              <span class="project-number">03</span>
-              <div class="schedule-ui">
-                <div class="schedule-row"><i></i><span></span><b></b></div>
-                <div class="schedule-row"><i></i><span></span><b></b></div>
-                <div class="schedule-row"><i></i><span></span><b></b></div>
-              </div>
-              <span class="project-arrow">↗</span>
-            </div>
-            <div class="project-meta">
-              <div>
-                <h3>Match Scheduler</h3>
-                <p>Match planning and team management</p>
-              </div>
-              <span class="tag">App</span>
-            </div>
-          </a>
-        </article>
-
-        <article class="project" data-category="game">
-          <a class="project-link" href="https://eyt-li.github.io/Games/games/Clicker.html" target="_blank" rel="noreferrer" aria-label="View Clicker">
-            <div class="project-image clicker">
-              <span class="project-number">04</span>
-              <div class="clicker-core"><span>+</span></div>
-              <span class="project-arrow">↗</span>
-            </div>
-            <div class="project-meta">
-              <div>
-                <h3>Click Frenzy</h3>
-                <p>A fast, satisfying incremental game</p>
-              </div>
-              <span class="tag">Game</span>
-            </div>
-          </a>
-        </article>
-      </div>
-    </section>
-
-    <section class="about" id="about">
-      <p class="section-kicker">About</p>
-      <div class="about-grid">
-        <h2>Curious by nature.<br><em>Creative by default.</em></h2>
-        <div class="about-copy">
-          <p>I turn ideas into websites and apps, combining code, design, and experimentation to build things people enjoy using.</p>
-          <a class="text-link" href="https://github.com/eyt-li" target="_blank" rel="noreferrer">More on GitHub <span>↗</span></a>
+      <section class="about-section" id="about">
+        <div class="section-title">
+          <h2>About the Creator</h2>
+          <span class="line"></span>
         </div>
-      </div>
-    </section>
-  </main>
+        <p>
+          I'm an independent developer who enjoys turning ideas into
+          <span class="highlight-text">websites, apps, and playable worlds</span>.
+          This portfolio brings those projects together in one place.
+        </p>
+      </section>
+    </main>
 
-  <footer>
-    <a class="brand footer-brand" href="#top">
-      <span class="brand-mark">e<span>l</span></span>
-      <span>Eyt Li</span>
-    </a>
-    <p>Built with curiosity.</p>
-    <p>© <span id="year"></span></p>
-  </footer>
+    <footer>
+      <p>Built with <span class="heart">♥</span> and lots of late nights</p>
+      <div class="social-links">
+        <a href="https://github.com/eyt-li" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+      <p class="copyright">&copy; <span id="year"></span> Eyt Li</p>
+    </footer>
+  </div>
 
   <script src="script.js"></script>
 </body>
