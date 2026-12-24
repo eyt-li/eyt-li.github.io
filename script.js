@@ -1,15 +1,5 @@
 const projects = [
   {
-    title: "Game Collection",
-    icon: "🎮",
-    category: "game",
-    tags: ["Games", "Arcade", "Collection"],
-    description: "A curated collection of playable games and interactive experiments.",
-    status: "● Live",
-    link: "https://eyt-li.github.io/Games/",
-    thumb: "linear-gradient(135deg, #1a2025, #1a0a2e)"
-  },
-  {
     title: "Match Planner",
     icon: "📅",
     category: "app",
