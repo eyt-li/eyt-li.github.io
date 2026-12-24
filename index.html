@@ -478,7 +478,17 @@
     const db = getDatabase(initializeApp(firebaseConfig));
     const ADMIN_PASSWORD = "1320";
 
-    const websites = [];
+    const websites = [
+      {
+        id:1,
+        title:"AutoSched",
+        tags:["App","Scheduling","Firebase"],
+        description:"A flexible weekly scheduler with automatic planning, shared calendars, and Firebase account sync.",
+        link:"projects/AutoSched.html",
+        thumb:"linear-gradient(135deg,#10203e,#142d37)",
+        highlightTag:"App"
+      }
+    ];
 
     const grid = document.getElementById("websitesGrid");
     const websiteRef = (id,path) => ref(db, `websites/${id}/${path}`);

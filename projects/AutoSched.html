@@ -1,0 +1,3503 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AutoSched</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#141a22; --panel2:#1a212b; --line:#242d39;
+  --txt:#e6edf3; --dim:#8b949e; --accent:#4f8cff; --danger:#f85149;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--txt);
+  font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  display:flex;flex-direction:column;height:100vh;overflow:hidden;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+
+header{
+  display:flex;align-items:center;gap:10px;padding:9px 14px;
+  background:var(--panel);border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap;
+}
+.brand{font-weight:700;font-size:15px;letter-spacing:.2px;margin-right:4px}
+.brand span{color:var(--accent)}
+.weeknav{display:flex;align-items:center;gap:4px}
+.navbtn{
+  background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+  min-width:30px;height:30px;padding:0 9px;font-size:13px;color:var(--dim);
+}
+.navbtn:hover{border-color:#37424f;color:var(--txt)}
+.navbtn.on{border-color:var(--accent);color:var(--txt)}
+.navbtn:disabled{opacity:.35;cursor:default}
+.navbtn:disabled:hover{border-color:var(--line);color:var(--dim)}
+.navbtn.danger{color:var(--danger);border-color:rgba(248,81,73,.35)}
+.navbtn.danger:hover{border-color:var(--danger);color:#fff;background:rgba(248,81,73,.15)}
+.navbtn.go{background:var(--accent);border-color:var(--accent);color:#fff}
+.datebtn{
+  background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+  height:30px;padding:0 6px;font-size:12px;color:var(--dim);width:auto;
+}
+.datebtn:hover{border-color:#37424f;color:var(--txt)}
+.weeklabel{font-size:12.5px;color:var(--dim);margin-left:6px;white-space:nowrap}
+#spaces{display:flex;gap:6px;flex-wrap:wrap;flex:1;justify-content:flex-end;min-width:0}
+.chip{
+  background:var(--panel2);border:1px solid var(--line);border-radius:999px;
+  padding:4px 12px;font-size:12.5px;color:var(--dim);
+}
+.chip:hover{border-color:#37424f;color:var(--txt)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* ---------- prominent Viewing bar ---------- */
+.viewbar{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+  padding:3px 6px 3px 10px;
+  min-width:0;max-width:100%;flex:0 1 auto;
+}
+.viewbar.active{
+  border-color:var(--accent);
+  background:rgba(79,140,255,.12);
+}
+.viewlabel{
+  font-size:11.5px;color:var(--dim);white-space:nowrap;
+  font-weight:600;letter-spacing:.3px;text-transform:uppercase;
+}
+.viewselect{
+  background:#101620;border:1px solid var(--line);border-radius:7px;
+  height:30px;padding:0 8px;font-size:13px;color:var(--txt);
+  width:auto;min-width:0;max-width:210px;flex:0 1 180px;
+  cursor:pointer;outline:none;text-overflow:ellipsis;
+}
+.viewselect:focus{border-color:var(--accent)}
+.viewselect.on{border-color:var(--accent);color:#fff;background:rgba(79,140,255,.2)}
+.viewbar .navbtn{white-space:nowrap}
+
+main{flex:1;display:grid;grid-template-columns:340px minmax(0,1fr);min-height:0;position:relative}
+body.sidebar-collapsed main{grid-template-columns:minmax(0,1fr)}
+body.sidebar-collapsed .panel{display:none}
+@media (max-width:820px){
+  main{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  body.sidebar-collapsed main{grid-template-columns:1fr;grid-template-rows:1fr}
+  .panel{max-height:52vh}
+}
+.panel{
+  background:var(--panel);border-right:1px solid var(--line);
+  overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:12px;min-height:0;
+}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px}
+.card h2{margin:0 0 9px;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);font-weight:600}
+
+/* ---------- sidebar edge toggle ---------- */
+.sidebar-toggle{
+  position:absolute;
+  top:50%;
+  left:340px;
+  transform:translateY(-50%);
+  width:22px;
+  height:56px;
+  border-radius:0 8px 8px 0;
+  background:var(--panel2);
+  border:1px solid var(--line);
+  border-left:none;
+  color:var(--dim);
+  display:grid;
+  place-items:center;
+  padding:0;
+  font-size:11px;
+  z-index:30;
+  cursor:pointer;
+  box-shadow:2px 0 8px rgba(0,0,0,.35);
+}
+.sidebar-toggle:hover{color:var(--txt);border-color:#37424f;background:#202833}
+body.sidebar-collapsed .sidebar-toggle{
+  left:0;
+  border-left:1px solid var(--line);
+}
+@media (max-width:820px){
+  .sidebar-toggle{
+    top:12px;
+    left:auto;
+    right:12px;
+    transform:none;
+    width:30px;
+    height:30px;
+    border-left:1px solid var(--line);
+    border-radius:8px;
+    box-shadow:none;
+  }
+  body.sidebar-collapsed .sidebar-toggle{
+    left:auto;
+    right:12px;
+  }
+}
+
+/* ---------- right column: dates + calendar ---------- */
+.cal-col{display:flex;flex-direction:column;min-height:0;min-width:0}
+.form{display:flex;flex-direction:column;gap:8px}
+input,select,textarea{
+  background:#101620;border:1px solid var(--line);border-radius:8px;
+  padding:8px 10px;width:100%;outline:none;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+input::placeholder{color:#4f5a68}
+.row{display:flex;gap:8px}
+.row>*{flex:1;min-width:0}
+.field{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--dim)}
+.check{
+  display:flex;align-items:center;gap:7px;background:#101620;border:1px solid var(--line);
+  border-radius:8px;padding:0 10px;font-size:12px;color:var(--dim);cursor:pointer;min-height:36px;
+}
+.check input{width:auto;accent-color:var(--accent)}
+select:disabled{opacity:.45}
+input:disabled{opacity:.45}
+.days{display:flex;gap:4px}
+.dchip{
+  flex:1;padding:7px 0;border-radius:7px;font-size:11px;
+  background:#101620;border:1px solid var(--line);color:var(--dim);
+  text-align:center;
+}
+.dchip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.primary{
+  background:var(--accent);border:none;border-radius:8px;padding:10px;
+  font-weight:600;color:#fff;margin-top:2px;font-size:13.5px;
+}
+.primary:hover{filter:brightness(1.08)}
+
+.batchTargets{
+  display:flex;flex-direction:column;gap:4px;
+  background:#101620;border:1px solid var(--line);border-radius:8px;
+  padding:8px 10px;
+}
+.batchTargets .bt-label{font-size:11px;color:var(--dim);letter-spacing:.5px;text-transform:uppercase;font-weight:600;margin-bottom:2px}
+.batchTargets label{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--txt);cursor:pointer}
+.batchTargets input{width:auto;accent-color:var(--accent)}
+
+.unscheduled{display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+.unscheduled .u{
+  background:rgba(248,81,73,.07);border:1px solid rgba(248,81,73,.28);
+  border-radius:8px;padding:7px 9px;color:#f0b6b3;
+}
+.unscheduled .u b{color:#ff8b84}
+.unscheduled .ok{color:var(--dim)}
+
+.itemlist{display:flex;flex-direction:column;gap:2px}
+.li{
+  display:flex;align-items:center;gap:8px;padding:6px 7px;border-radius:7px;
+  font-size:12.5px;cursor:pointer;
+}
+.li:hover{background:#202833}
+.li.done .li-title{text-decoration:line-through;color:var(--dim)}
+.li-title{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li-meta{color:var(--dim);font-size:11px}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.empty{color:var(--dim);font-size:12px}
+
+.sugRow, .reqRow{
+  display:flex; align-items:flex-start; gap:8px; padding:8px;
+  background:#101620; border:1px solid var(--line); border-radius:8px;
+  margin-bottom:6px; font-size:12.5px; min-width:0;
+}
+.sugRow>div:first-child, .reqRow>div:first-child{ flex:1; min-width:0; overflow-wrap:anywhere; word-break:break-word; }
+.sugRow b, .reqRow b{ display:block; overflow-wrap:anywhere; word-break:break-word; }
+.sugRow .meta, .reqRow .meta{ font-size:11px; overflow-wrap:anywhere; word-break:break-word; }
+.sugRow .btncol, .reqRow .btncol{ display:flex; flex-direction:column; gap:4px; flex:none; }
+.sugRow button, .reqRow button{
+  background:var(--panel2); border:1px solid var(--line); border-radius:6px;
+  padding:4px 9px; font-size:11px; color:var(--dim); white-space:nowrap;
+}
+.sugRow button:hover, .reqRow button:hover{ border-color:#37424f; color:var(--txt); }
+.sugRow button.go, .reqRow button.go{ background:var(--accent); border-color:var(--accent); color:#fff; }
+.sugRow button.danger, .reqRow button.danger{ color:var(--danger); border-color:rgba(248,81,73,.35); }
+
+/* ---------- full suggestion details ---------- */
+.sug-details{display:flex;flex-direction:column;gap:5px;font-size:12.5px;max-height:52vh;overflow-y:auto;margin-bottom:4px}
+.sd-row{display:flex;gap:10px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.sd-row:last-child{border-bottom:none}
+.sd-k{width:112px;flex:none;color:var(--dim);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;padding-top:1px}
+.sd-v{flex:1;overflow-wrap:anywhere;word-break:break-word;color:var(--txt)}
+
+.cal{overflow:auto;min-height:0;flex:1;position:relative;background:var(--bg)}
+.cal-head{
+  flex:none;display:grid;
+  grid-template-columns:54px repeat(7,minmax(0,1fr));
+  background:var(--panel);border-bottom:1px solid var(--line);
+}
+.hd{padding:7px 6px;font-size:11.5px;color:var(--dim);border-left:1px solid var(--line);text-align:center}
+.hd b{display:block;font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
+.hd span{display:block;font-size:15px;color:var(--txt);margin-top:1px}
+.hd.today b{color:var(--accent)}
+.hd.today span{color:var(--accent);font-weight:700}
+.cal-body{display:grid;grid-template-columns:54px repeat(7,minmax(0,1fr))}
+.hours{position:relative}
+.hr{position:absolute;right:7px;font-size:10px;color:#4f5a68;transform:translateY(-50%)}
+.day{
+  position:relative;border-left:1px solid var(--line);
+  background-image:repeating-linear-gradient(to bottom,
+    transparent 0 calc(var(--hourh,48px) - 1px),
+    var(--line) calc(var(--hourh,48px) - 1px) var(--hourh,48px));
+}
+.day.today{background-color:rgba(79,140,255,.035)}
+.day.dragover{background-color:rgba(79,140,255,.09)}
+.blk{
+  position:absolute;border-radius:6px;overflow:hidden;padding:3px 6px;
+  background:#1e2732;border-left:3px solid var(--c);font-size:11px;line-height:1.25;
+  cursor:grab;z-index:1;
+  touch-action:none;user-select:none;-webkit-user-select:none;
+}
+.blk:hover{background:#26313e;z-index:2}
+.blk:active{cursor:grabbing}
+.blk b{display:block;font-weight:600;color:#dfe7f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk i{font-style:normal;color:var(--dim);font-size:10px}
+.blk.pinned{border-left-style:dashed}
+.blk.dim{opacity:.28}
+.blk.dragging{opacity:.3}
+.blk.group-moving{box-shadow:0 0 0 2px var(--accent); z-index:3;}
+.blk.unscheduled{
+  background:rgba(248,81,73,.10);
+  border:1px dashed rgba(248,81,73,.55);
+  border-left:3px solid var(--danger);
+  cursor:default;
+  z-index:1;
+}
+.blk.unscheduled:hover{background:rgba(248,81,73,.16)}
+.blk.unscheduled b{color:#ff8b84}
+.blk.unscheduled i{color:#c97a75}
+.drag-ghost{
+  position:fixed;pointer-events:none;z-index:999;
+  border-radius:6px;padding:3px 6px;font-size:11px;line-height:1.25;
+  background:#1e2732;color:#dfe7f0;overflow:hidden;
+  box-shadow:0 10px 24px rgba(0,0,0,.5), 0 0 0 1px rgba(79,140,255,.45);
+  opacity:.94;
+}
+.drag-ghost b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drag-ghost i{font-style:normal;color:var(--dim);font-size:10px}
+
+dialog{
+  background:var(--panel);color:var(--txt);border:1px solid var(--line);
+  border-radius:12px;padding:16px;width:min(460px,94vw);
+}
+dialog.wide-dlg{width:min(540px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h3{margin:0 0 10px;font-size:14px}
+dialog h4{
+  margin:14px 0 8px;font-size:11px;letter-spacing:.6px;text-transform:uppercase;
+  color:var(--dim);font-weight:600;
+}
+dialog h4:first-of-type{margin-top:0}
+.dlg-actions{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+.dlg-actions button{
+  background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 13px;font-size:12.5px;
+}
+.dlg-actions button:hover{border-color:#37424f}
+.dlg-actions .go{background:var(--accent);border-color:var(--accent);color:#fff}
+.dlg-actions .danger{color:var(--danger);border-color:rgba(248,81,73,.35)}
+.meta{font-size:12px;color:var(--dim);margin-top:6px}
+.spacerow{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.spacerow .spacename{flex:1;padding:6px 8px;font-size:12.5px}
+.spacerow .accessSelect{
+  background:var(--panel2);border:1px solid var(--line);border-radius:6px;
+  padding:0 4px;font-size:11.5px;color:var(--txt);flex:none;
+  height:28px;cursor:pointer;outline:none;
+}
+.spacerow .accessSelect:focus{border-color:var(--accent)}
+.spacerow .accessSelect:hover{border-color:#37424f}
+  .spacerow .spacecolor{
+  width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;
+  background:#101620;flex:none;cursor:pointer;
+}
+.iconbtn{
+  background:var(--panel2);border:1px solid var(--line);border-radius:7px;
+  width:30px;height:30px;display:grid;place-items:center;font-size:13px;flex:none;
+}
+.iconbtn:hover{border-color:#37424f}
+.iconbtn.danger{color:var(--danger)}
+textarea{resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:11px}
+.sharehint{font-size:11.5px;color:var(--dim);margin:0 0 8px}
+hr{border:none;border-top:1px solid var(--line);margin:12px 0}
+
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--accent);color:#fff;padding:10px 20px;border-radius:8px;
+  font-size:13px;opacity:0;transition:opacity .2s,transform .2s;
+  pointer-events:none;z-index:1000;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+body.sidebar-collapsed #addCard,
+body.sidebar-collapsed #spaces,
+body.sidebar-collapsed #btnClearSchedule,
+body.sidebar-collapsed #btnSettings,
+body.sidebar-collapsed #btnAccount{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Auto<span>Sched</span></div>
+
+  <div class="viewbar" id="viewBar">
+    <span class="viewlabel">Viewing:</span>
+    <select id="viewPicker" class="viewselect" title="Switch schedule">
+      <option value="">My schedule</option>
+    </select>
+    <button class="navbtn" id="btnShare" title="Share your schedule or add friends">Share</button>
+  </div>
+
+  <div class="weeknav">
+    <button class="navbtn" id="prevWeek">‹</button>
+    <button class="navbtn" id="todayBtn">Today</button>
+    <button class="navbtn" id="nextWeek">›</button>
+    <span class="weeklabel" id="weekLabel"></span>
+    <input type="date" id="jumpDate" class="datebtn" title="Jump to a date">
+  </div>
+  <div class="weeknav">
+    <button class="navbtn" id="zoomOut" title="Zoom out">−</button>
+    <span class="weeklabel" id="zoomLabel">100%</span>
+    <button class="navbtn" id="zoomIn" title="Zoom in">+</button>
+  </div>
+  <button class="navbtn" id="undoBtn" title="Undo (Ctrl+Z)" disabled>↶</button>
+  <div id="spaces"></div>
+  <button class="navbtn danger" id="btnClearSchedule" title="Clear all items">Clear</button>
+  <button class="navbtn" id="btnSettings" title="Spaces & settings">⚙</button>
+  <button class="navbtn" id="btnAccount" title="Account">Sign in</button>
+</header>
+
+<main>
+  <button class="sidebar-toggle" id="btnSidebar" title="Hide sidebar">◀</button>
+
+  <aside class="panel" id="sidebarPanel">
+    <div class="card" id="addCard">
+      <h2>Add an item</h2>
+      <div class="form">
+        <input id="title" placeholder="What needs doing?" maxlength="80">
+        <div class="row">
+          <select id="space"></select>
+          <input id="dur" type="number" min="5" step="5" value="60" title="Minutes">
+        </div>
+        <div class="row">
+          <select id="prio">
+            <option value="3">High</option>
+            <option value="2" selected>Normal</option>
+            <option value="1">Low</option>
+          </select>
+          <label class="check"><input type="checkbox" id="split"> Can split</label>
+        </div>
+        <label class="check"><input type="checkbox" id="repeat" checked> Repeat on every selected day</label>
+        <label class="field">Deadline (optional)
+          <input type="datetime-local" id="deadline">
+        </label>
+        <label class="field">Start time — leave empty for “any time in window”
+          <input type="time" id="atTime">
+        </label>
+        <div class="row">
+          <label class="field">Not before<select id="wStart"></select></label>
+          <label class="field">Not after<select id="wEnd"></select></label>
+        </div>
+        <div class="field">Days
+          <div class="days" id="days"></div>
+        </div>
+        <div id="batchTargets" class="batchTargets" style="display:none"></div>
+        <button type="button" id="addBtn" class="primary">Add &amp; auto-schedule</button>
+      </div>
+    </div>
+
+    <div class="card" id="suggestionsCard" style="display:none">
+      <h2>Suggestions for you</h2>
+      <div id="suggestionsList"></div>
+    </div>
+    <div class="card" id="requestsCard" style="display:none">
+      <h2>Access requests</h2>
+      <div id="requestsList"></div>
+    </div>
+
+    <div class="card" id="readonlyNote" style="display:none">
+      <h2>Read only</h2>
+      <div id="readonlyText" class="empty">You can view this schedule but not change it.</div>
+    </div>
+
+    <div class="card">
+      <h2>Not fitting</h2>
+      <div id="unscheduled" class="unscheduled"></div>
+    </div>
+
+    <div class="card">
+      <h2>All items</h2>
+      <div id="itemList" class="itemlist"></div>
+    </div>
+  </aside>
+
+  <section class="cal-col">
+    <div class="cal-head" id="calHead"></div>
+
+    <section class="cal" id="cal">
+      <div class="cal-body" id="calBody"></div>
+    </section>
+  </section>
+</main>
+
+<dialog id="itemDlg">
+  <h3>Edit item</h3>
+  <label class="field">Title<input id="eTitle" maxlength="80"></label>
+  <div class="row">
+    <label class="field">Minutes<input id="eDur" type="number" min="5" step="5"></label>
+    <label class="field">Priority
+      <select id="ePrio">
+        <option value="3">High</option>
+        <option value="2">Normal</option>
+        <option value="1">Low</option>
+      </select>
+    </label>
+  </div>
+  <label class="field">Space<select id="eSpace"></select></label>
+  <label class="field">Deadline (optional)<input id="eDeadline" type="datetime-local"></label>
+  <div class="row">
+    <label class="field">Start time (optional)<input id="eAtTime" type="time"></label>
+    <label class="check" style="align-self:flex-end"><input type="checkbox" id="eRepeat"> Every selected day</label>
+  </div>
+  <div class="meta" id="eInfo"></div>
+  <div class="dlg-actions">
+    <button id="eDelete" class="danger">Delete</button>
+    <button id="ePin"></button>
+    <button id="eDone"></button>
+    <button id="eClearOverrides" style="display:none">Clear pinned times</button>
+    <button id="eClose">Close</button>
+    <button id="eSave" class="go">Save</button>
+  </div>
+</dialog>
+
+<dialog id="sugDetailsDlg">
+  <h3>Full suggestion</h3>
+  <div id="sugDetailsBody" class="sug-details"></div>
+  <div class="dlg-actions">
+    <button id="sugDetReject" class="danger">Reject</button>
+    <button id="sugDetClose">Close</button>
+    <button id="sugDetAccept" class="go">Accept &amp; add to schedule</button>
+  </div>
+</dialog>
+
+<dialog id="settingsDlg">
+  <h3>Spaces</h3>
+  <div id="spaceList"></div>
+  <button class="navbtn" id="addSpace">+ New space</button>
+  <hr>
+  <h3>Schedule window</h3>
+  <div class="row">
+    <label class="field">Day starts<select id="setStart"></select></label>
+    <label class="field">Day ends<select id="setEnd"></select></label>
+  </div>
+  <div class="row">
+    <label class="field">Days ahead<input type="number" id="setHorizon" min="1" max="365"></label>
+    <label class="field">Buffer (min)<input type="number" id="setBuffer" min="0" max="60" step="5"></label>
+  </div>
+  <label class="check" style="margin-top:8px"><input type="checkbox" id="setGap" checked> Leave space between items (buffer)</label>
+  <div class="dlg-actions"><button id="setClose" class="go">Done</button></div>
+</dialog>
+
+<dialog id="authDlg">
+  <h3>Sign in or create an account</h3>
+  <p class="sharehint">Accounts sync through Firebase — sign in on any device to get your schedule.</p>
+  <label class="field">Email
+    <input id="authUser" type="email" autocomplete="email" maxlength="120" placeholder="you@example.com">
+  </label>
+  <label class="field" style="margin-top:8px">Password
+    <input id="authPass" type="password" autocomplete="current-password" placeholder="at least 6 characters">
+  </label>
+  <div class="meta" id="authMsg"></div>
+  <div class="meta" id="authHint"></div>
+  <div class="dlg-actions">
+    <button id="authClose">Cancel</button>
+    <button id="authSignUp">Create account</button>
+    <button id="authSignIn" class="go">Sign in</button>
+  </div>
+</dialog>
+
+<dialog id="accountDlg">
+  <h3>Account</h3>
+  <p class="meta">Signed in as <b id="acctName"></b></p>
+  <p class="sharehint">Your schedule is synced through Firebase. Signing out returns to the local anonymous schedule.</p>
+  <div class="dlg-actions">
+    <button id="acctSignOut" class="danger">Sign out</button>
+    <button id="acctClose" class="go">Close</button>
+  </div>
+</dialog>
+
+<dialog id="sharingDlg" class="wide-dlg">
+  <h3>Share &amp; friends</h3>
+
+  <div id="shareIncomingWrap" style="display:none">
+    <h4>Requests to access your schedule</h4>
+    <div id="shareIncomingList"></div>
+    <hr>
+  </div>
+
+  <h4>Share my schedule</h4>
+  <p class="sharehint">Add someone by email, or copy an invite link to send them.</p>
+  <div class="row">
+    <input id="shareEmail" type="email" placeholder="friend@example.com" style="flex:2">
+    <select id="shareLevel" style="flex:1;min-width:120px">
+      <option value="view">View only</option>
+      <option value="suggest">Can suggest</option>
+      <option value="edit" selected>Can edit</option>
+    </select>
+    <button id="shareAddByEmail" class="go" style="flex:0 0 auto;min-width:100px">Add friend</button>
+  </div>
+  <div class="meta" id="shareEmailMsg"></div>
+  <div class="row" style="margin-top:8px;align-items:center">
+    <button id="shareCopyLink" style="flex:0 0 auto">Copy invite link</button>
+    <span class="meta" id="shareCopyLinkMsg" style="flex:1;margin:0 0 0 8px"></span>
+  </div>
+
+  <hr>
+
+  <h4>People with access to my schedule</h4>
+  <div id="shareAccessList"></div>
+
+  <hr>
+
+  <h4>Schedules shared with me</h4>
+  <div id="shareReceivedList"></div>
+
+  <hr>
+
+  <h4>Have an invite link or code?</h4>
+  <div class="row">
+    <input id="shareCodeIn" placeholder="Paste link or code..." style="flex:1">
+    <button id="shareCodeJoin" class="go" style="flex:0 0 auto;min-width:100px">Join</button>
+  </div>
+  <div class="meta" id="shareCodeMsg"></div>
+
+  <div class="dlg-actions">
+    <button id="sharingClose" class="go">Done</button>
+  </div>
+</dialog>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+import {
+  getAuth,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut
+} from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  collection,
+  getDocs,
+  query,
+  where,
+  runTransaction,
+  arrayUnion,
+  arrayRemove,
+  deleteField
+} from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+(function(){
+'use strict';
+
+/* ---------- firebase ---------- */
+const firebaseConfig = {
+  apiKey: "AIzaSyDzJQeMOfXarw5sfCjs9cPc1cRs8J_wo6M",
+  authDomain: "games-f4f3f.firebaseapp.com",
+  databaseURL: "https://games-f4f3f-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "games-f4f3f",
+  storageBucket: "games-f4f3f.firebasestorage.app",
+  messagingSenderId: "807641306083",
+  appId: "1:807641306083:web:22e32748619f31aa9d46d6"
+};
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+const db = getFirestore(fbApp);
+
+/* ---------- globals ---------- */
+let currentUid = null;
+let ownState = null;
+let state = null;
+let viewingUid = null;
+let viewingMeta = null;
+let viewingState = null;
+let peerLoadSnapshot = '';
+
+let ownSaveTimer = null;
+let peerSaveTimer = null;
+
+let cloudReady = false;
+let cacheOk = true;
+let ownSnapshot = '';
+
+let currentViewStart = 0;
+let currentViewEnd = 1440;
+
+var undoStack = [];
+var MAX_UNDO = 50;
+var lastScrollKey = '';
+
+var displayTitles = {};
+var sugCache = new Map();
+var currentSugId = null;
+
+var editTargets = [];
+var pendingJoinCode = null;
+
+/* ---------- utils ---------- */
+function $(sel){ return document.querySelector(sel); }
+function pad(n){ return String(n).padStart(2,'0'); }
+function uid(){
+  return Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+/* ---------- constants ---------- */
+var KEY = 'autosched.v3';
+var SIDEBAR_KEY = 'autosched.sidebarCollapsed';
+var PALETTE = ['#4f8cff','#3fb950','#d29922','#bc8cff','#f85149','#39c5cf','#ff9bce'];
+var DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+var PXPM = 48 / 60;
+var SNAP_MIN = 5;
+var ZOOM_MIN = 0.5, ZOOM_MAX = 2.5;
+
+/* ---------- safe storage ---------- */
+var store = (function(){
+  try {
+    localStorage.setItem('__probe__','1');
+    localStorage.removeItem('__probe__');
+    return localStorage;
+  } catch(e){
+    var mem = {};
+    return {
+      getItem: function(k){ return Object.prototype.hasOwnProperty.call(mem,k) ? mem[k] : null; },
+      setItem: function(k,v){ mem[k] = String(v); },
+      removeItem: function(k){ delete mem[k]; }
+    };
+  }
+})();
+
+function dataKey(){
+  return currentUid ? (KEY + '@' + currentUid) : KEY;
+}
+
+/* ---------- sidebar toggle ---------- */
+function isSidebarCollapsed(){
+  return store.getItem(SIDEBAR_KEY) === '1';
+}
+function setSidebarCollapsed(collapsed){
+  if(collapsed) store.setItem(SIDEBAR_KEY, '1');
+  else store.removeItem(SIDEBAR_KEY);
+  applySidebarState();
+}
+function applySidebarState(){
+  var collapsed = isSidebarCollapsed();
+  document.body.classList.toggle('sidebar-collapsed', collapsed);
+  var btn = $('#btnSidebar');
+  if(btn){
+    btn.textContent = collapsed ? '▶' : '◀';
+    btn.title = collapsed ? 'Show sidebar' : 'Hide sidebar';
+  }
+}
+$('#btnSidebar').addEventListener('click', function(){
+  setSidebarCollapsed(!isSidebarCollapsed());
+});
+
+/* ---------- view helpers ---------- */
+function isOwnerView(){ return !viewingUid; }
+function canEditView(){
+  if(!viewingUid) return true;
+  return viewingMeta && viewingMeta.access === 'edit';
+}
+function canSuggestView(){
+  if(!viewingUid) return false;
+  return viewingMeta && (viewingMeta.access === 'suggest' || viewingMeta.access === 'edit');
+}
+
+/* ---------- model ---------- */
+function makeItem(o){
+  var it = {
+    id: uid(),
+    spaceId: 'personal',
+    title: 'Untitled',
+    duration: 60,
+    priority: 2,
+    deadline: null,
+    splittable: false,
+    days: [0,1,2,3,4,5,6],
+    windowStart: 9*60,
+    windowEnd: 21*60,
+    fixedStart: null,
+    atTime: null,
+    repeatEachDay: false,
+    dayOverrides: {},
+    done: false,
+    updatedAt: Date.now()
+  };
+  if(o) for(var k in o) if(Object.prototype.hasOwnProperty.call(o,k)) it[k] = o[k];
+  return it;
+}
+
+function defaultState(){
+  return {
+    settings: {dayStart: 7*60, dayEnd: 23*60, horizon: 30, buffer: 10, addGap: true, minChunk: 15, zoom: 1},
+    spaces: [
+      {id: 'personal', name: 'Personal', color: '#4f8cff'},
+      {id: 'home', name: 'Home', color: '#3fb950'}
+    ],
+    items: [
+      makeItem({title:'Deep work — quarterly report', duration:180, priority:3, splittable:true, spaceId:'personal'}),
+      makeItem({title:'Gym', duration:60, priority:2, windowStart:7*60, windowEnd:9*60, spaceId:'personal'}),
+      makeItem({title:'Grocery run', duration:60, priority:2, spaceId:'home'}),
+      makeItem({title:'Clean the kitchen', duration:45, priority:1, splittable:true, spaceId:'home'})
+    ],
+    weekOffset: 0,
+    activeSpace: null,
+    deleted: {}
+  };
+}
+
+function sanitizeState(s){
+  if(!s || !Array.isArray(s.spaces) || !Array.isArray(s.items)) return null;
+  var d = {dayStart: 7*60, dayEnd: 23*60, horizon: 30, buffer: 10, addGap: true, minChunk: 15, zoom: 1};
+  var out = Object.assign({}, s);
+  out.settings = Object.assign({}, d, s.settings || {});
+  if(out.settings.dayStart === 480 && out.settings.dayEnd === 1320){
+    out.settings.dayStart = 7*60;
+    out.settings.dayEnd = 23*60;
+  }
+  if(typeof out.settings.zoom !== 'number' || !isFinite(out.settings.zoom)) out.settings.zoom = 1;
+  if(!(out.settings.horizon > 0)) out.settings.horizon = 30;
+  out.settings.addGap = (out.settings.addGap !== false);
+  out.weekOffset = out.weekOffset || 0;
+  out.activeSpace = out.activeSpace || null;
+  out.deleted = out.deleted || {};
+  out.items = out.items.map(function(it){
+    var ov = (it.dayOverrides && typeof it.dayOverrides === 'object') ? it.dayOverrides : {};
+    return makeItem(Object.assign({}, it, {
+      atTime: (it.atTime != null) ? it.atTime : null,
+      repeatEachDay: !!it.repeatEachDay,
+      dayOverrides: ov
+    }));
+  });
+  return out;
+}
+
+function loadLocal(){
+  try {
+    var raw = store.getItem(dataKey());
+    if(raw){
+      var s = JSON.parse(raw);
+      var clean = sanitizeState(s);
+      if(clean) return clean;
+    }
+  } catch(e){ console.error('load failed', e); }
+  return defaultState();
+}
+
+function fingerprint(s, own){
+  return JSON.stringify([s.spaces, s.items, s.deleted, own ? s.settings : null]);
+}
+
+function tombstone(id){
+  if(!state.deleted) state.deleted = {};
+  state.deleted[id] = Date.now();
+}
+
+/* ---------- duplicate-title numbering ---------- */
+function computeDisplayTitles(){
+  displayTitles = {};
+  if(!state) return;
+  var counts = {};
+  for(var i=0; i<state.items.length; i++){
+    var it = state.items[i];
+    var base = it.title || 'Untitled';
+    var n = (counts[base] || 0) + 1;
+    counts[base] = n;
+    displayTitles[it.id] = (n > 1) ? n : null;
+  }
+}
+
+function titleOf(it){
+  if(!it) return '';
+  var n = displayTitles[it.id];
+  return n ? (it.title + ' (' + n + ')') : it.title;
+}
+
+/* ---------- undo ---------- */
+function pushUndo(){
+  if(!state) return;
+  try {
+    var snap = JSON.stringify({
+      items: state.items,
+      spaces: state.spaces,
+      deleted: state.deleted || {}
+    });
+    if(undoStack.length && undoStack[undoStack.length-1] === snap) return;
+    undoStack.push(snap);
+    if(undoStack.length > MAX_UNDO) undoStack.shift();
+    updateUndoButton();
+  } catch(e){ console.error(e); }
+}
+
+function clearUndo(){
+  undoStack = [];
+  updateUndoButton();
+}
+
+function updateUndoButton(){
+  var btn = $('#undoBtn');
+  if(!btn) return;
+  btn.disabled = undoStack.length === 0;
+}
+
+function undo(){
+  if(!undoStack.length || !state) return;
+  var snap = undoStack.pop();
+  try {
+    var parsed = JSON.parse(snap);
+    var beforeItems = parsed.items || [];
+    var beforeSpaces = parsed.spaces || [];
+    var beforeDeleted = parsed.deleted || {};
+
+    var now = Date.now();
+    var beforeItemIds = {};
+    beforeItems.forEach(function(it){ beforeItemIds[it.id] = true; });
+    var beforeSpaceIds = {};
+    beforeSpaces.forEach(function(sp){ beforeSpaceIds[sp.id] = true; });
+
+    var newDeleted = Object.assign({}, beforeDeleted);
+    (state.items || []).forEach(function(it){
+      if(!beforeItemIds[it.id]) newDeleted[it.id] = now;
+    });
+    (state.spaces || []).forEach(function(sp){
+      if(!beforeSpaceIds[sp.id]) newDeleted[sp.id] = now;
+    });
+
+    state.items = beforeItems.map(function(it){
+      var clone = makeItem(it);
+      clone.updatedAt = now;
+      return clone;
+    });
+    state.spaces = beforeSpaces.map(function(sp){
+      return {id: sp.id, name: sp.name, color: sp.color, updatedAt: now};
+    });
+    state.deleted = newDeleted;
+
+    render();
+    toast('Undone');
+  } catch(e){ console.error(e); }
+  updateUndoButton();
+}
+
+$('#undoBtn').addEventListener('click', undo);
+
+/* ---------- save + remote sync ---------- */
+function saveState(){
+  if(!state) return;
+
+  if(viewingUid){
+    if(!viewingMeta || viewingMeta.access !== 'edit') return;
+    var fp = fingerprint(viewingState, false);
+    if(fp === peerLoadSnapshot) return;
+    peerLoadSnapshot = fp;
+    var target = viewingUid, data = viewingState;
+    clearTimeout(peerSaveTimer);
+    peerSaveTimer = setTimeout(function(){ pushState(target, data, false); }, 800);
+    return;
+  }
+
+  if(cacheOk){
+    try { store.setItem(dataKey(), JSON.stringify(state)); } catch(e){ console.error(e); }
+  }
+  if(currentUid && cloudReady){
+    var ownFp = fingerprint(ownState, true);
+    if(ownFp === ownSnapshot) return;
+    ownSnapshot = ownFp;
+    var me = currentUid, mine = ownState;
+    clearTimeout(ownSaveTimer);
+    ownSaveTimer = setTimeout(function(){ pushState(me, mine, true); }, 800);
+  }
+}
+
+async function pushState(target, data, own){
+  if(!auth.currentUser || (own && auth.currentUser.uid !== target)) return false;
+  try {
+    await runTransaction(db, async function(tx){
+      const ref = doc(db, 'users', target);
+      const snap = await tx.get(ref);
+      const remote = snap.exists() ? snap.data().state : null;
+      const local = JSON.parse(JSON.stringify(data));
+      const upd = { state: remote ? mergeStates(remote, local, own) : local, updatedAt: Date.now() };
+      if(own) upd.email = auth.currentUser.email;
+      tx.set(ref, upd, { mergeFields: Object.keys(upd) });
+    });
+    if(own) ownSnapshot = fingerprint(data, true);
+    else    peerLoadSnapshot = fingerprint(data, false);
+    return true;
+  } catch(e){
+    console.error('save failed', e);
+    if(own) ownSnapshot = ''; else peerLoadSnapshot = '';
+    toast('Cloud save failed');
+    return false;
+  }
+}
+
+function mergeStates(remote, local, preferLocal){
+  const deleted = Object.assign({}, remote.deleted || {});
+  Object.keys(local.deleted || {}).forEach(function(id){
+    deleted[id] = Math.max(deleted[id] || 0, local.deleted[id]);
+  });
+  function merge(a, b){
+    const map = new Map();
+    (a || []).forEach(function(x){ map.set(x.id, x); });
+    (b || []).forEach(function(x){
+      const ex = map.get(x.id);
+      const newer = (x.updatedAt || 0) - ((ex && ex.updatedAt) || 0);
+      if(!ex || newer > 0 || (newer === 0 && preferLocal)) map.set(x.id, x);
+    });
+    return Array.from(map.values()).filter(function(x){
+      return !deleted[x.id] || (x.updatedAt || 0) > deleted[x.id];
+    });
+  }
+  const view = preferLocal ? local : remote;
+  return Object.assign({}, remote, {
+    settings: Object.assign({}, remote.settings || {}, preferLocal ? local.settings : {}),
+    spaces: merge(remote.spaces, local.spaces),
+    items: merge(remote.items, local.items),
+    deleted: deleted,
+    weekOffset: view.weekOffset || 0,
+    activeSpace: view.activeSpace || null
+  });
+}
+
+/* ---------- shared list ---------- */
+function sharedKey(){ return 'autosched.shared@' + currentUid; }
+function getSharedList(){
+  try {
+    var raw = store.getItem(sharedKey());
+    if(!raw){
+      raw = store.getItem('autosched.shared');
+      if(raw){ store.setItem(sharedKey(), raw); store.removeItem('autosched.shared'); }
+    }
+    var arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch(e){ return []; }
+}
+function setSharedList(list){
+  try { store.setItem(sharedKey(), JSON.stringify(list)); } catch(e){}
+}
+function addToSharedList(uidToAdd, email){
+  if(!uidToAdd || uidToAdd === currentUid) return;
+  var list = getSharedList();
+  if(list.some(function(s){ return s.uid === uidToAdd; })) return;
+  list.push({ uid: uidToAdd, email: email || uidToAdd, addedAt: Date.now() });
+  setSharedList(list);
+  renderViewPicker();
+}
+
+/* ---------- directory + email lookup ---------- */
+async function registerDirectory(){
+  if(!currentUid || !auth.currentUser || !auth.currentUser.email) return;
+  try {
+    await setDoc(doc(db, 'userDirectory', currentUid), {
+      email: auth.currentUser.email.toLowerCase(),
+      updatedAt: Date.now()
+    }, { merge: true });
+  } catch(e){ console.error('directory register failed', e); }
+}
+
+async function lookupEmail(email){
+  var e = (email || '').trim().toLowerCase();
+  if(!e) return null;
+  try {
+    var q = query(collection(db, 'userDirectory'), where('email', '==', e));
+    var snap = await getDocs(q);
+    if(snap.empty) return null;
+    return snap.docs[0].id;
+  } catch(e){ console.error('lookup failed', e); return null; }
+}
+
+async function sendAccessRequestByUid(targetUid, targetEmail, level){
+  if(!currentUid || !targetUid || targetUid === currentUid){
+    return { error: 'Invalid target' };
+  }
+  /* Give target reciprocal read access to my schedule (mutual friendship) */
+  try {
+    var upd = { viewers: arrayUnion(targetUid) };
+    upd['people.' + targetUid] = {
+      email: targetEmail || targetUid,
+      level: 'view',
+      since: Date.now()
+    };
+    await updateDoc(doc(db, 'users', currentUid), upd);
+  } catch(e){ console.error('self viewer add failed', e); }
+
+  addToSharedList(targetUid, targetEmail);
+
+  try {
+    await setDoc(doc(db, 'users', targetUid, 'requests', currentUid), {
+      fromUid: currentUid,
+      fromEmail: auth.currentUser ? auth.currentUser.email : null,
+      desiredLevel: level || 'view',
+      createdAt: Date.now()
+    });
+    return { ok: true };
+  } catch(e){
+    console.error(e);
+    return { error: e.message || 'Could not send request' };
+  }
+}
+
+async function approveAccessRequest(reqUid, level){
+  try {
+    const reqRef = doc(db, 'users', currentUid, 'requests', reqUid);
+    const rsnap = await getDoc(reqRef);
+    var email = rsnap.exists() ? ((rsnap.data() || {}).fromEmail || '') : '';
+
+    var field = level === 'edit' ? 'editors' : level === 'suggest' ? 'suggesters' : 'viewers';
+    var upd = {};
+    ['viewers','suggesters','editors'].forEach(function(f){
+      upd[f] = f === field ? arrayUnion(reqUid) : arrayRemove(reqUid);
+    });
+    upd['people.' + reqUid] = { email: email || reqUid, level: level, since: Date.now() };
+    await updateDoc(doc(db, 'users', currentUid), upd);
+
+    if(rsnap.exists()) await deleteDoc(reqRef);
+
+    /* Mutual: add them to my shared list too */
+    addToSharedList(reqUid, email);
+
+    return { ok: true, email: email || reqUid };
+  } catch(err){
+    console.error(err);
+    return { error: err.message || 'Could not update access' };
+  }
+}
+
+async function rejectAccessRequest(reqUid){
+  try {
+    await deleteDoc(doc(db, 'users', currentUid, 'requests', reqUid));
+    return { ok: true };
+  } catch(err){
+    console.error(err);
+    return { error: err.message || 'Could not reject' };
+  }
+}
+async function updateAccessLevel(targetUid, newLevel){
+  if(!currentUid) return { error: 'Sign in first' };
+  if(newLevel !== 'view' && newLevel !== 'suggest' && newLevel !== 'edit'){
+    return { error: 'Invalid level' };
+  }
+  try {
+    const docRef = doc(db, 'users', currentUid);
+    const snap = await getDoc(docRef);
+    const d = (snap.exists() && snap.data()) || {};
+
+    var oldLevel = null;
+    if((d.editors || []).indexOf(targetUid) >= 0) oldLevel = 'edit';
+    else if((d.suggesters || []).indexOf(targetUid) >= 0) oldLevel = 'suggest';
+    else if((d.viewers || []).indexOf(targetUid) >= 0) oldLevel = 'view';
+
+    if(oldLevel === newLevel) return { ok: true };
+
+    var fieldMap = { view: 'viewers', suggest: 'suggesters', edit: 'editors' };
+    var newField = fieldMap[newLevel];
+    var oldField = oldLevel ? fieldMap[oldLevel] : null;
+
+    var changes = {};
+    if(oldField) changes[oldField] = arrayRemove(targetUid);
+    changes[newField] = arrayUnion(targetUid);
+
+    var people = Object.assign({}, d.people || {});
+    var existing = people[targetUid] || { email: d.email || targetUid, since: Date.now() };
+    people[targetUid] = {
+      email: existing.email || d.email || targetUid,
+      level: newLevel,
+      since: existing.since || Date.now()
+    };
+    changes.people = people;
+
+    await updateDoc(docRef, changes);
+    return { ok: true };
+  } catch(e){
+    console.error(e);
+    return { error: e.message || 'Could not update' };
+  }
+}
+/* ---------- edit targets (for batch add) ---------- */
+async function refreshEditTargets(){
+  editTargets = [];
+  if(!currentUid){ renderBatchTargets(); return; }
+  var list = getSharedList();
+  var results = await Promise.all(list.map(async function(s){
+    if(s.uid === currentUid) return null;
+    try {
+      const snap = await getDoc(doc(db, 'users', s.uid));
+      if(!snap.exists()) return null;
+      const d = snap.data() || {};
+      if((d.editors || []).indexOf(currentUid) >= 0){
+        return { uid: s.uid, email: d.email || s.email || s.uid };
+      }
+      return null;
+    } catch(e){ return null; }
+  }));
+  editTargets = results.filter(Boolean);
+  renderBatchTargets();
+}
+
+function renderBatchTargets(){
+  var el = $('#batchTargets');
+  if(!el) return;
+  var visible = editTargets.filter(function(t){ return t.uid !== viewingUid; });
+  if(!visible.length){
+    el.style.display = 'none';
+    el.innerHTML = '';
+    return;
+  }
+  el.style.display = '';
+  var html = '<div class="bt-label">Also add to (edit access)</div>';
+  visible.forEach(function(t){
+    html += '<label><input type="checkbox" class="batchTarget" value="' + esc(t.uid) + '"> ' +
+            esc(t.email) + '</label>';
+  });
+  el.innerHTML = html;
+}
+
+async function addItemToTargets(item, targetUids){
+  var added = 0;
+  for(var i=0; i<targetUids.length; i++){
+    var tUid = targetUids[i];
+    if(tUid === currentUid) continue;
+    try {
+      await runTransaction(db, async function(tx){
+        const ref = doc(db, 'users', tUid);
+        const snap = await tx.get(ref);
+        if(!snap.exists()) return;
+        const d = snap.data() || {};
+        if((d.editors || []).indexOf(currentUid) < 0) return;
+        const remoteState = sanitizeState(d.state) || defaultState();
+        const cloned = makeItem(item);
+        cloned.id = uid();
+        cloned.updatedAt = Date.now();
+        remoteState.items = remoteState.items || [];
+        remoteState.items.push(cloned);
+        tx.set(ref, { state: remoteState, updatedAt: Date.now() }, { mergeFields: ['state', 'updatedAt'] });
+        added++;
+      });
+    } catch(e){ console.error('batch add failed for ' + tUid, e); }
+  }
+  return added;
+}
+
+/* ---------- helpers ---------- */
+function colorOf(id){
+  if(state && Array.isArray(state.spaces)){
+    var sp = state.spaces.find(function(s){ return s.id === id; });
+    if(sp && sp.color) return sp.color;
+    var i = state.spaces.findIndex(function(s){ return s.id === id; });
+    return PALETTE[(i < 0 ? 0 : i) % PALETTE.length];
+  }
+  return PALETTE[0];
+}
+function dayKeyOf(d){
+  return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+}
+function fmtTime(absMin){
+  var d = new Date(absMin * 60000);
+  return pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function fmtMinutesOfDay(m){
+  m = Number(m);
+  if(!isFinite(m)) return '—';
+  m = ((Math.round(m) % 1440) + 1440) % 1440;
+  return pad(Math.floor(m/60)) + ':' + pad(m%60);
+}
+function toLocalInput(iso){
+  var d = new Date(iso);
+  if(isNaN(d.getTime())) return '';
+  return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) +
+         'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function getWeekDays(){
+  var today = new Date(); today.setHours(0,0,0,0);
+  var ws = new Date(today);
+  ws.setDate(ws.getDate() + state.weekOffset * 7);
+  var arr = [];
+  for(var i=0; i<7; i++){
+    var d = new Date(ws);
+    d.setDate(d.getDate() + i);
+    arr.push(d);
+  }
+  return arr;
+}
+function clampZoom(z){
+  z = Number(z);
+  if(!isFinite(z)) z = 1;
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+}
+function spaceNameOf(id){
+  var arr = (ownState && ownState.spaces) ? ownState.spaces : (state ? state.spaces : []);
+  var found = arr.find(function(sp){ return sp.id === id; });
+  return found ? found.name : (id || '—');
+}
+
+/* ---------- scheduling ---------- */
+function freeGaps(busy, lo, hi, buffer){
+  var blocked = busy.map(function(b){ return {s: b.s - buffer, e: b.e + buffer}; });
+  blocked.sort(function(a,b){ return a.s - b.s; });
+  var gaps = [];
+  var cur = lo;
+  for(var i=0; i<blocked.length; i++){
+    var b = blocked[i];
+    if(b.e <= cur) continue;
+    if(b.s >= hi) break;
+    if(b.s > cur) gaps.push({s: cur, e: Math.min(b.s, hi)});
+    cur = Math.max(cur, b.e);
+    if(cur >= hi) break;
+  }
+  if(cur < hi) gaps.push({s: cur, e: hi});
+  return gaps.filter(function(g){ return g.e > g.s; });
+}
+
+function scheduleAll(){
+  var S = state.settings;
+  var buf = (S.addGap === false) ? 0 : (S.buffer || 0);
+  var today = new Date(); today.setHours(0,0,0,0);
+
+  var weekDaysNow = getWeekDays();
+  var viewedEnd = new Date(weekDaysNow[6]);
+  viewedEnd.setHours(0,0,0,0);
+  var daysToViewedEnd = Math.floor((viewedEnd - today) / 86400000) + 1;
+  var horizon = Math.max(S.horizon || 0, daysToViewedEnd, 14);
+
+  var days = [];
+  for(var i=0; i<horizon; i++){
+    var d = new Date(today);
+    d.setDate(d.getDate() + i);
+    days.push(d);
+  }
+
+  var busy = [];
+  var res = new Map();
+
+  function hasOverride(it, day){
+    if(!it.dayOverrides) return false;
+    return it.dayOverrides[dayKeyOf(day)] != null;
+  }
+  function ensureEntry(it){
+    if(!res.has(it.id)) res.set(it.id, {blocks:[], red:[], remaining:0});
+    return res.get(it.id);
+  }
+
+  state.items.forEach(function(it){
+    if(it.done){ ensureEntry(it); return; }
+    if(it.fixedStart){
+      var s = Math.floor(new Date(it.fixedStart).getTime() / 60000);
+      var block = {s: s, e: s + it.duration};
+      ensureEntry(it).blocks.push(block);
+      busy.push(block);
+    }
+  });
+
+  state.items.forEach(function(it){
+    if(it.done || it.fixedStart) return;
+    if(!it.dayOverrides) return;
+    var keys = Object.keys(it.dayOverrides);
+    if(!keys.length) return;
+    keys.forEach(function(dk){
+      var parts = dk.split('-');
+      var d = new Date(+parts[0], +parts[1]-1, +parts[2]);
+      if(it.days.indexOf(d.getDay()) === -1) return;
+      var start = it.dayOverrides[dk];
+      if(start == null || !isFinite(start)) return;
+      var b = {s: start, e: start + it.duration};
+      ensureEntry(it).blocks.push(b);
+      busy.push(b);
+    });
+  });
+
+  state.items.forEach(function(it){
+    if(it.done || it.fixedStart || it.atTime == null) return;
+    var entry = ensureEntry(it);
+    var placed = false;
+    days.forEach(function(day){
+      if(it.days.indexOf(day.getDay()) === -1) return;
+      if(hasOverride(it, day)) return;
+      if(!it.repeatEachDay && placed) return;
+      placed = true;
+      var start = Math.floor(day.getTime() / 60000) + it.atTime;
+      var b = {s: start, e: start + it.duration};
+      entry.blocks.push(b);
+      busy.push(b);
+    });
+    if(!entry.blocks.length) entry.remaining = it.duration;
+  });
+
+  var flex = state.items.filter(function(it){
+    return !it.done && !it.fixedStart && it.atTime == null;
+  });
+  flex.sort(function(a,b){
+    var ad = a.deadline ? new Date(a.deadline).getTime() : Infinity;
+    var bd = b.deadline ? new Date(b.deadline).getTime() : Infinity;
+    if(ad !== bd) return ad - bd;
+    if(a.priority !== b.priority) return b.priority - a.priority;
+    return b.duration - a.duration;
+  });
+
+  flex.forEach(function(it){
+    var entry = ensureEntry(it);
+    var deadlineMin = it.deadline ? Math.floor(new Date(it.deadline).getTime()/60000) : Infinity;
+
+    if(it.repeatEachDay){
+      days.forEach(function(day){
+        if(it.days.indexOf(day.getDay()) === -1) return;
+        if(hasOverride(it, day)) return;
+        var dayStartMin = Math.floor(day.getTime() / 60000);
+        var lo = dayStartMin + it.windowStart;
+        var hi = Math.min(dayStartMin + it.windowEnd, deadlineMin);
+        var rem = it.duration;
+        if(hi - lo >= S.minChunk){
+          var gaps = freeGaps(busy, lo, hi, buf);
+          for(var gi=0; gi<gaps.length && rem>0; gi++){
+            var gap = gaps[gi];
+            var avail = gap.e - gap.s;
+            if(avail < S.minChunk) continue;
+            var take = it.splittable ? Math.min(avail, rem) : (rem <= avail ? rem : 0);
+            if(take <= 0) continue;
+            var blk = {s: gap.s, e: gap.s + take};
+            entry.blocks.push(blk);
+            busy.push(blk);
+            rem -= take;
+          }
+        }
+        if(rem > 0){
+          var redLen = Math.min(rem, Math.max(0, hi - lo));
+          if(redLen > 0) entry.red.push({s: lo, e: lo + redLen});
+        }
+        entry.remaining += rem;
+      });
+    } else {
+      var pinned = 0;
+      if(it.dayOverrides){
+        Object.keys(it.dayOverrides).forEach(function(dk){
+          var parts = dk.split('-');
+          var d = new Date(+parts[0], +parts[1]-1, +parts[2]);
+          if(it.days.indexOf(d.getDay()) !== -1) pinned += it.duration;
+        });
+      }
+      var rem2 = Math.max(0, it.duration - pinned);
+      for(var di=0; di<days.length && rem2>0; di++){
+        var day = days[di];
+        if(it.days.indexOf(day.getDay()) === -1) continue;
+        if(hasOverride(it, day)) continue;
+        var dStartMin = Math.floor(day.getTime() / 60000);
+        var lo2 = dStartMin + it.windowStart;
+        var hi2 = Math.min(dStartMin + it.windowEnd, deadlineMin);
+        if(hi2 - lo2 < S.minChunk) continue;
+        var gaps2 = freeGaps(busy, lo2, hi2, buf);
+        for(var gi2=0; gi2<gaps2.length && rem2>0; gi2++){
+          var gap2 = gaps2[gi2];
+          var avail2 = gap2.e - gap2.s;
+          if(avail2 < S.minChunk) continue;
+          var take2 = it.splittable ? Math.min(avail2, rem2) : (rem2 <= avail2 ? rem2 : 0);
+          if(take2 <= 0) continue;
+          var blk2 = {s: gap2.s, e: gap2.s + take2};
+          entry.blocks.push(blk2);
+          busy.push(blk2);
+          rem2 -= take2;
+        }
+      }
+      if(rem2 > 0){
+        for(var ri=0; ri<days.length && rem2>0; ri++){
+          var rday = days[ri];
+          if(it.days.indexOf(rday.getDay()) === -1) continue;
+          if(hasOverride(it, rday)) continue;
+          var rStart = Math.floor(rday.getTime() / 60000) + it.windowStart;
+          var rEnd = Math.min(Math.floor(rday.getTime() / 60000) + it.windowEnd, deadlineMin);
+          var rLen = Math.min(rem2, Math.max(0, rEnd - rStart));
+          if(rLen > 0){
+            entry.red.push({s: rStart, e: rStart + rLen});
+            rem2 -= rLen;
+          }
+        }
+      }
+      entry.remaining += rem2;
+    }
+  });
+
+  return res;
+}
+
+/* ---------- rendering ---------- */
+var SCHED = new Map();
+var lastDragEnd = 0;
+
+function render(){
+  if(!state) return;
+  state.settings.zoom = clampZoom(state.settings.zoom);
+  PXPM = (48 / 60) * state.settings.zoom;
+  $('#zoomLabel').textContent = Math.round(state.settings.zoom * 100) + '%';
+
+  SCHED = scheduleAll();
+  computeDisplayTitles();
+  renderSpaces();
+  renderCalendar();
+  renderUnscheduled();
+  renderList();
+  renderViewMode();
+  syncJumpDate();
+  maybeScrollToDayStart();
+  saveState();
+}
+
+function maybeScrollToDayStart(){
+  if(!state) return;
+  var key = (state.weekOffset||0) + '|' + state.settings.dayStart + '|' + (viewingUid||'');
+  if(key === lastScrollKey) return;
+  lastScrollKey = key;
+  var cal = $('#cal');
+  if(cal) cal.scrollTop = state.settings.dayStart * PXPM;
+}
+
+function renderViewMode(){
+  var owner = isOwnerView();
+  var canEdit = canEditView();
+  var canSuggest = canSuggestView();
+
+  var showAdd = canEdit || canSuggest;
+  $('#addCard').style.display = showAdd ? '' : 'none';
+  var addH2 = $('#addCard h2');
+  if(addH2) addH2.textContent = canEdit ? 'Add an item' : 'Suggest an item';
+  var addBtn = $('#addBtn');
+  if(addBtn) addBtn.textContent = canEdit ? 'Add & auto-schedule' : 'Send suggestion';
+
+  var rn = $('#readonlyNote');
+  var rnText = $('#readonlyText');
+  if(!owner && viewingMeta){
+    if(viewingMeta.access === 'view'){
+      rn.style.display = '';
+      rn.querySelector('h2').textContent = 'Read only';
+      rnText.textContent = 'You can view this schedule but not change it.';
+    } else if(viewingMeta.access === 'suggest'){
+      rn.style.display = '';
+      rn.querySelector('h2').textContent = 'Suggest mode';
+      rnText.textContent = 'Items you add above are sent to the owner for approval.';
+    } else {
+      rn.style.display = 'none';
+    }
+  } else {
+    rn.style.display = 'none';
+  }
+
+  if(!owner){
+    $('#suggestionsCard').style.display = 'none';
+    $('#requestsCard').style.display = 'none';
+  }
+
+  document.body.classList.toggle('readonly-mode', !canEdit);
+  var clr = $('#btnClearSchedule');
+  if(clr) clr.disabled = !canEdit;
+
+  renderBatchTargets();
+}
+
+function renderSpaces(){
+  var tabs = [{id:null, name:'All'}].concat(state.spaces);
+  var html = '';
+  tabs.forEach(function(s){
+    var on = state.activeSpace === s.id ? ' on' : '';
+    html += '<button class="chip' + on + '" data-space="' + (s.id || '') + '">' + esc(s.name) + '</button>';
+  });
+  $('#spaces').innerHTML = html;
+}
+
+function renderCalendar(){
+  var S = state.settings;
+  var viewStart = 0;
+  var viewEnd = 1440;
+  currentViewStart = viewStart;
+  currentViewEnd = viewEnd;
+
+  var totalH = (viewEnd - viewStart) * PXPM;
+
+  var days = getWeekDays();
+  var today = new Date(); today.setHours(0,0,0,0);
+  var todayKey = dayKeyOf(today);
+
+  $('#weekLabel').textContent =
+    days[0].toLocaleDateString(undefined, {month:'short', day:'numeric'}) + ' – ' +
+    days[6].toLocaleDateString(undefined, {month:'short', day:'numeric'});
+
+  var head = '<div></div>';
+  days.forEach(function(d){
+    var isToday = dayKeyOf(d) === todayKey;
+    head += '<div class="hd' + (isToday ? ' today' : '') + '">' +
+      '<b>' + DAY_NAMES[d.getDay()] + '</b><span>' + d.getDate() + '</span></div>';
+  });
+  $('#calHead').innerHTML = head;
+
+  var gutter = '<div class="hours" style="height:' + totalH + 'px">';
+  for(var m=viewStart; m<=viewEnd; m+=60){
+    gutter += '<div class="hr" style="top:' + ((m - viewStart) * PXPM) + 'px">' +
+      pad(Math.floor(m/60)) + ':00</div>';
+  }
+  gutter += '</div>';
+
+  var cols = '';
+  days.forEach(function(day){
+    var dayStartMin = Math.floor(day.getTime() / 60000);
+    var blocks = [];
+
+    state.items.forEach(function(it){
+      var sch = SCHED.get(it.id);
+      if(!sch) return;
+      (sch.blocks || []).forEach(function(b){
+        if(b.s >= dayStartMin && b.s < dayStartMin + 1440){
+          blocks.push({s:b.s, e:b.e, item:it, unscheduled:false});
+        }
+      });
+      (sch.red || []).forEach(function(b){
+        if(b.s >= dayStartMin && b.s < dayStartMin + 1440){
+          blocks.push({s:b.s, e:b.e, item:it, unscheduled:true});
+        }
+      });
+    });
+
+    blocks.sort(function(a,b){ return a.s - b.s; });
+    var laneEnds = [];
+    blocks.forEach(function(b){
+      var lane = -1;
+      for(var i=0; i<laneEnds.length; i++){
+        if(laneEnds[i] <= b.s){ lane = i; break; }
+      }
+      if(lane < 0){ lane = laneEnds.length; laneEnds.push(0); }
+      laneEnds[lane] = b.e;
+      b.lane = lane;
+    });
+    blocks.forEach(function(b){ b.lanes = laneEnds.length; });
+
+    var html = '';
+    blocks.forEach(function(b){
+      var it = b.item;
+      var top = (b.s - dayStartMin - viewStart) * PXPM;
+      var height = (b.e - b.s) * PXPM - 2;
+      if(top < 0){ height += top; top = 0; }
+      if(top + height > totalH) height = totalH - top;
+      if(height <= 0) return;
+      if(height < 6) height = Math.min(6, totalH - top);
+      if(height <= 0) return;
+
+      var w = 100 / b.lanes;
+      var left = b.lane * w;
+      var dim = state.activeSpace && it.spaceId !== state.activeSpace;
+
+      var pinned = !!(it.fixedStart || it.atTime != null);
+      if(!pinned && it.dayOverrides){
+        var blockDayKey = dayKeyOf(new Date(b.s * 60000));
+        if(it.dayOverrides[blockDayKey] === b.s) pinned = true;
+      }
+      var cls = 'blk';
+      if(dim) cls += ' dim';
+      if(pinned && !b.unscheduled) cls += ' pinned';
+      if(b.unscheduled) cls += ' unscheduled';
+
+      html += '<div class="' + cls + '"' +
+        ' data-id="' + it.id + '"' +
+        ' data-start="' + b.s + '"' +
+        ' title="' + (b.unscheduled ? 'Did not fit' : (canEditView() ? 'Drag to move · Shift-drag moves all blocks of this item' : 'Click for details')) + '"' +
+        ' style="--c:' + colorOf(it.spaceId) + ';top:' + top + 'px;height:' + height + 'px;' +
+        'left:calc(' + left + '% + 2px);width:calc(' + w + '% - 4px)">' +
+        '<b>' + esc(titleOf(it)) + '</b>' +
+        '<i>' + fmtTime(b.s) + '–' + fmtTime(b.e) + (b.unscheduled ? ' ✕' : '') + '</i></div>';
+    });
+
+    var isToday = dayKeyOf(day) === todayKey;
+    cols += '<div class="day' + (isToday ? ' today' : '') + '" data-day="' + dayKeyOf(day) +
+            '" style="height:' + totalH + 'px">' + html + '</div>';
+  });
+
+  var calBody = $('#calBody');
+  calBody.style.setProperty('--hourh', (60 * PXPM) + 'px');
+  calBody.innerHTML = gutter + cols;
+}
+
+function renderUnscheduled(){
+  var stuck = state.items.filter(function(it){
+    if(it.done) return false;
+    var sch = SCHED.get(it.id);
+    return sch && sch.remaining > 0;
+  });
+  var el = $('#unscheduled');
+  if(!stuck.length){
+    el.innerHTML = '<div class="ok">Everything fits. 🎉</div>';
+    return;
+  }
+  var html = '';
+  stuck.forEach(function(it){
+    var sch = SCHED.get(it.id);
+    var dayLabels = [];
+    var seen = {};
+    (sch.red || []).forEach(function(b){
+      var d = new Date(b.s * 60000);
+      var k = dayKeyOf(d);
+      if(!seen[k]){ seen[k] = true; dayLabels.push(DAY_NAMES[d.getDay()]); }
+    });
+    html += '<div class="u"><b>' + esc(titleOf(it)) + '</b> — ' +
+      sch.remaining + ' min left' +
+      (dayLabels.length ? ' <span style="color:var(--dim)">· ' + dayLabels.join(', ') + '</span>' : '') +
+      '</div>';
+  });
+  el.innerHTML = html;
+}
+
+function renderList(){
+  var items = state.items.filter(function(it){
+    return !state.activeSpace || it.spaceId === state.activeSpace;
+  });
+  items.sort(function(a,b){
+    if(a.done !== b.done) return a.done ? 1 : -1;
+    var ad = a.deadline ? new Date(a.deadline).getTime() : Infinity;
+    var bd = b.deadline ? new Date(b.deadline).getTime() : Infinity;
+    return ad - bd;
+  });
+  var el = $('#itemList');
+  if(!items.length){
+    el.innerHTML = '<div class="empty">No items yet — add one on the left.</div>';
+    return;
+  }
+  var html = '';
+  items.forEach(function(it){
+    html += '<div class="li' + (it.done ? ' done' : '') + '" data-id="' + it.id + '">' +
+      '<span class="dot" style="background:' + colorOf(it.spaceId) + '"></span>' +
+      '<span class="li-title">' + esc(titleOf(it)) + '</span>' +
+      '<span class="li-meta">' + it.duration + 'm</span></div>';
+  });
+  el.innerHTML = html;
+}
+
+/* ---------- view picker + date jump ---------- */
+function renderViewPicker(){
+  var sel = $('#viewPicker');
+  var html = '<option value="">' + (currentUid ? 'My schedule' : 'My schedule (local)') + '</option>';
+  if(currentUid){
+    getSharedList().forEach(function(s){
+      html += '<option value="' + esc(s.uid) + '">' + esc(s.email || s.uid) + '</option>';
+    });
+  }
+  sel.innerHTML = html;
+  sel.value = viewingUid || '';
+  var bar = $('#viewBar');
+  if(bar) bar.classList.toggle('active', !!viewingUid);
+  if(sel) sel.classList.toggle('on', !!viewingUid);
+}
+
+function syncJumpDate(){
+  if(!state) return;
+  var days = getWeekDays();
+  var v = dayKeyOf(days[0]);
+  var inp = $('#jumpDate');
+  if(inp.value !== v) inp.value = v;
+}
+
+async function setViewing(uidOrNull){
+  clearUndo();
+  if(!uidOrNull || uidOrNull === currentUid){
+    viewingUid = null;
+    viewingMeta = null;
+    viewingState = null;
+    state = ownState;
+    renderViewPicker();
+    syncSpaceSelect();
+    render();
+    refreshOwnerPanels();
+    refreshEditTargets();
+    return;
+  }
+
+  if(!currentUid){
+    toast('Sign in first');
+    renderViewPicker();
+    return;
+  }
+
+  try {
+    const snap = await getDoc(doc(db, 'users', uidOrNull));
+    if(!snap.exists()){
+      toast('That schedule is not available yet');
+      renderViewPicker();
+      return;
+    }
+    const d = snap.data() || {};
+    if(!d.state){
+      toast('That schedule is not set up yet');
+      renderViewPicker();
+      return;
+    }
+
+    let access = null;
+    if((d.editors || []).indexOf(currentUid) >= 0) access = 'edit';
+    else if((d.suggesters || []).indexOf(currentUid) >= 0) access = 'suggest';
+    else if((d.viewers || []).indexOf(currentUid) >= 0) access = 'view';
+
+    if(!access){
+      toast('Waiting for approval — they must accept your request first');
+      renderViewPicker();
+      return;
+    }
+
+    viewingUid = uidOrNull;
+    viewingMeta = { email: d.email || uidOrNull, access: access };
+    viewingState = sanitizeState(d.state) || defaultState();
+    viewingState.weekOffset = 0;
+    viewingState.activeSpace = null;
+    state = viewingState;
+    peerLoadSnapshot = fingerprint(viewingState, false);
+
+    renderViewPicker();
+    syncSpaceSelect();
+    render();
+    refreshEditTargets();
+  } catch(e){
+    if(e && (e.code === 'permission-denied' || /permission/i.test(String(e.message)))){
+      toast('Waiting for their approval — no access yet');
+    } else {
+      console.error(e);
+      toast('Could not load schedule');
+    }
+    renderViewPicker();
+  }
+}
+
+/* ---------- form setup ---------- */
+function parseHM(v){
+  var p = String(v).split(':');
+  var h = parseInt(p[0], 10), m = parseInt(p[1], 10);
+  if(isNaN(h)) return null;
+  if(isNaN(m)) m = 0;
+  return Math.max(0, Math.min(24*60-1, h*60 + m));
+}
+function fmtBlock(b){
+  var d = new Date(b.s * 60000), e = new Date(b.e * 60000);
+  return DAY_NAMES[d.getDay()] + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) +
+         '–' + pad(e.getHours()) + ':' + pad(e.getMinutes());
+}
+function syncWindowEnabled(){
+  var exact = !!$('#atTime').value;
+  $('#wStart').disabled = exact;
+  $('#wEnd').disabled = exact;
+}
+
+function buildForm(){
+  var hOpts = '';
+  for(var h=0; h<=24; h++){
+    hOpts += '<option value="' + (h*60) + '">' + pad(h) + ':00</option>';
+  }
+  $('#wStart').innerHTML = hOpts;
+  $('#wEnd').innerHTML = hOpts;
+  $('#wStart').value = String(9*60);
+  $('#wEnd').value = String(21*60);
+
+  var daysHtml = '';
+  for(var i=0; i<7; i++){
+    daysHtml += '<button type="button" class="dchip on" data-day="' + i + '">' + DAY_NAMES[i] + '</button>';
+  }
+  $('#days').innerHTML = daysHtml;
+
+  $('#days').addEventListener('click', function(e){
+    var chip = e.target.closest('.dchip');
+    if(!chip) return;
+    chip.classList.toggle('on');
+  });
+
+  $('#atTime').addEventListener('input', syncWindowEnabled);
+  $('#atTime').addEventListener('change', syncWindowEnabled);
+  syncWindowEnabled();
+}
+
+function syncSpaceSelect(){
+  if(!state) return;
+  var sel = $('#space');
+  var current = sel.value;
+  var html = '';
+  state.spaces.forEach(function(s){
+    html += '<option value="' + s.id + '">' + esc(s.name) + '</option>';
+  });
+  sel.innerHTML = html;
+  if(current && state.spaces.some(function(s){ return s.id === current; })){
+    sel.value = current;
+  }
+}
+
+/* ---------- toast ---------- */
+function toast(msg){
+  var el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  requestAnimationFrame(function(){ el.classList.add('show'); });
+  setTimeout(function(){
+    el.classList.remove('show');
+    setTimeout(function(){ el.remove(); }, 300);
+  }, 1800);
+}
+
+/* ---------- in-page confirm ---------- */
+function inPageConfirm(message, onYes, onNo){
+  var dlg = document.createElement('dialog');
+  var h = document.createElement('h3');
+  h.textContent = 'Confirm';
+  var p = document.createElement('p');
+  p.style.cssText = 'font-size:13px;color:var(--txt);white-space:pre-line;margin:0 0 12px;';
+  p.textContent = message;
+  var act = document.createElement('div');
+  act.className = 'dlg-actions';
+  var cancel = document.createElement('button');
+  cancel.textContent = 'Cancel';
+  var ok = document.createElement('button');
+  ok.className = 'danger';
+  ok.textContent = 'Yes';
+  act.appendChild(cancel);
+  act.appendChild(ok);
+  dlg.appendChild(h);
+  dlg.appendChild(p);
+  dlg.appendChild(act);
+  document.body.appendChild(dlg);
+
+  var decided = false;
+  function finish(result){
+    if(decided) return;
+    decided = true;
+    try { dlg.close(); } catch(e){}
+    if(dlg.parentNode) dlg.parentNode.removeChild(dlg);
+    if(result) onYes && onYes();
+    else onNo && onNo();
+  }
+  cancel.addEventListener('click', function(){ finish(false); });
+  ok.addEventListener('click', function(){ finish(true); });
+  dlg.addEventListener('cancel', function(e){ e.preventDefault(); finish(false); });
+  dlg.showModal();
+  setTimeout(function(){ try { cancel.focus(); } catch(e){} }, 20);
+}
+
+/* ---------- shared form reading ---------- */
+function readAddForm(){
+  var titleEl = $('#title');
+  var title = titleEl.value.trim();
+  if(!title){
+    titleEl.focus();
+    titleEl.style.borderColor = 'var(--danger)';
+    setTimeout(function(){ titleEl.style.borderColor = ''; }, 1200);
+    return null;
+  }
+
+  var days = [];
+  var chips = document.querySelectorAll('#days .dchip.on');
+  for(var i=0; i<chips.length; i++){
+    days.push(parseInt(chips[i].getAttribute('data-day'), 10));
+  }
+  if(!days.length) days = [0,1,2,3,4,5,6];
+
+  var spaceId = $('#space').value || (state.spaces[0] && state.spaces[0].id) || 'personal';
+  var atv = $('#atTime').value;
+
+  return makeItem({
+    title: title,
+    spaceId: spaceId,
+    duration: Math.max(5, parseInt($('#dur').value, 10) || 60),
+    priority: parseInt($('#prio').value, 10) || 2,
+    splittable: $('#split').checked,
+    repeatEachDay: $('#repeat').checked,
+    atTime: atv ? parseHM(atv) : null,
+    deadline: $('#deadline').value ? new Date($('#deadline').value).toISOString() : null,
+    windowStart: parseInt($('#wStart').value, 10),
+    windowEnd: parseInt($('#wEnd').value, 10),
+    days: days
+  });
+}
+
+function resetAddForm(){
+  $('#title').value = '';
+  $('#dur').value = '60';
+  $('#split').checked = false;
+  $('#repeat').checked = true;
+  $('#atTime').value = '';
+  $('#deadline').value = '';
+  $('#prio').value = '2';
+  syncWindowEnabled();
+}
+
+/* ---------- ADD ITEM (own or editor) ---------- */
+function addItem(){
+  if(!state) return;
+  if(!canEditView()){ toast('Read only'); return; }
+
+  var item = readAddForm();
+  if(!item) return;
+
+  var selectedTargets = [];
+  document.querySelectorAll('.batchTarget:checked').forEach(function(cb){
+    selectedTargets.push(cb.value);
+  });
+
+  pushUndo();
+  state.items.push(item);
+  resetAddForm();
+
+  render();
+  toast('Added: ' + titleOf(item));
+  $('#title').focus();
+
+  if(selectedTargets.length){
+    addItemToTargets(item, selectedTargets).then(function(count){
+      if(count > 0) toast('Also added to ' + count + ' other schedule' + (count > 1 ? 's' : ''));
+    });
+  }
+}
+
+/* ---------- SUGGEST ITEM (peer suggest access) ---------- */
+function suggestItem(){
+  if(!state || !viewingUid || !canSuggestView()) return;
+
+  var item = readAddForm();
+  if(!item) return;
+
+  resetAddForm();
+
+  addDoc(collection(db, 'users', viewingUid, 'suggestions'), {
+    fromUid: currentUid,
+    fromEmail: auth.currentUser ? auth.currentUser.email : null,
+    item: item,
+    note: null,
+    status: 'pending',
+    createdAt: Date.now(),
+    resolvedAt: null
+  }).then(function(){
+    toast('Suggestion sent: ' + item.title);
+  }).catch(function(e){
+    console.error(e);
+    toast('Could not send suggestion');
+  });
+}
+
+$('#addBtn').addEventListener('click', function(){
+  if(canEditView()) addItem();
+  else if(canSuggestView()) suggestItem();
+});
+$('#title').addEventListener('keydown', function(e){
+  if(e.key === 'Enter'){
+    e.preventDefault();
+    if(canEditView()) addItem();
+    else if(canSuggestView()) suggestItem();
+  }
+});
+
+/* ---------- CLEAR SCHEDULE ---------- */
+$('#btnClearSchedule').addEventListener('click', function(){
+  if(!state) return;
+  if(!canEditView()){ toast('Read only'); return; }
+  var n = state.items.length;
+  if(!n){ toast('Nothing to clear'); return; }
+
+  var msg = 'Clear all ' + n + ' item' + (n === 1 ? '' : 's') +
+            ' from the schedule?\n\nYou can undo with the ↶ button or Ctrl+Z.';
+  inPageConfirm(msg, function(){
+    pushUndo();
+    state.items.forEach(function(it){ tombstone(it.id); });
+    state.items = [];
+    render();
+    toast('Cleared ' + n + ' item' + (n === 1 ? '' : 's'));
+  });
+});
+
+/* ---------- OWNER PANELS ---------- */
+async function loadSuggestionsForMe(){
+  if(!currentUid) return [];
+  try {
+    const q = query(
+      collection(db, 'users', currentUid, 'suggestions'),
+      where('status', '==', 'pending')
+    );
+    const snap = await getDocs(q);
+    const out = [];
+    snap.forEach(function(d){ out.push(Object.assign({ _id: d.id }, d.data())); });
+    out.sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
+    return out;
+  } catch(e){ console.error('load suggestions', e); return []; }
+}
+
+async function loadRequestsForMe(){
+  if(!currentUid) return [];
+  try {
+    const snap = await getDocs(collection(db, 'users', currentUid, 'requests'));
+    const out = [];
+    snap.forEach(function(d){ out.push(Object.assign({ _id: d.id }, d.data())); });
+    return out;
+  } catch(e){ console.error('load requests', e); return []; }
+}
+
+async function refreshOwnerPanels(){
+  if(viewingUid || !currentUid) return;
+  const results = await Promise.all([loadSuggestionsForMe(), loadRequestsForMe()]);
+  renderSuggestionsPanel(results[0]);
+  renderRequestsPanel(results[1]);
+}
+
+function renderSuggestionsPanel(list){
+  var card = $('#suggestionsCard');
+  var el = $('#suggestionsList');
+  if(!list.length){ card.style.display = 'none'; el.innerHTML = ''; return; }
+  card.style.display = '';
+  el.innerHTML = list.map(function(s){
+    sugCache.set(s._id, s);
+    return '<div class="sugRow" data-sid="' + esc(s._id) + '">' +
+      '<div>' +
+        '<b>' + esc(s.item && s.item.title || 'Untitled') + '</b>' +
+        '<div class="meta">from ' + esc(s.fromEmail || s.fromUid || '?') +
+          ' · ' + (s.item && s.item.duration || '?') + 'm' +
+          (s.item && s.item.atTime != null ? ' · at ' + fmtMinutesOfDay(s.item.atTime) : '') +
+        '</div>' +
+        (s.note ? '<div class="meta">“' + esc(s.note) + '”</div>' : '') +
+      '</div>' +
+      '<div class="btncol">' +
+        '<button data-act="viewfull">View full</button>' +
+        '<button class="go" data-act="accept">Accept</button>' +
+        '<button class="danger" data-act="reject">Reject</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function renderSuggestionDetails(s){
+  var it = s.item || {};
+  var prio = it.priority === 3 ? 'High' : (it.priority === 2 ? 'Normal' : (it.priority === 1 ? 'Low' : '—'));
+  var daysList = (it.days || []).slice().sort(function(a,b){ return a - b; })
+                 .map(function(d){ return DAY_NAMES[d]; }).join(', ') || 'None';
+  var atTimeTxt = (it.atTime != null) ? fmtMinutesOfDay(it.atTime) : 'Any time in window';
+  var winTxt = fmtMinutesOfDay(it.windowStart) + ' – ' + fmtMinutesOfDay(it.windowEnd);
+  var deadlineTxt = it.deadline ? new Date(it.deadline).toLocaleString() : 'None';
+  var rows = [
+    ['Title', it.title || 'Untitled'],
+    ['Suggested by', s.fromEmail || s.fromUid || 'Unknown'],
+    ['Space', spaceNameOf(it.spaceId)],
+    ['Duration', (it.duration != null ? it.duration : '?') + ' min'],
+    ['Priority', prio],
+    ['Can split', it.splittable ? 'Yes' : 'No'],
+    ['Repeat each day', it.repeatEachDay ? 'Yes' : 'No'],
+    ['Days', daysList],
+    ['Start time', atTimeTxt],
+    ['Window', winTxt],
+    ['Deadline', deadlineTxt],
+    ['Note', s.note || '—']
+  ];
+  return rows.map(function(r){
+    return '<div class="sd-row"><div class="sd-k">' + esc(r[0]) + '</div>' +
+           '<div class="sd-v">' + esc(String(r[1])) + '</div></div>';
+  }).join('');
+}
+
+function openSuggestionDetails(sid){
+  var s = sugCache.get(sid);
+  if(!s){ toast('Suggestion not found'); return; }
+  currentSugId = sid;
+  $('#sugDetailsBody').innerHTML = renderSuggestionDetails(s);
+  $('#sugDetailsDlg').showModal();
+}
+
+async function acceptSuggestion(sid){
+  try {
+    const sref = doc(db, 'users', currentUid, 'suggestions', sid);
+    const snap = await getDoc(sref);
+    if(!snap.exists()){ toast('Suggestion gone'); refreshOwnerPanels(); return; }
+    const s = snap.data();
+    pushUndo();
+    var item = makeItem(s.item || {});
+    if(!ownState.spaces.some(function(sp){ return sp.id === item.spaceId; })){
+      item.spaceId = (ownState.spaces[0] && ownState.spaces[0].id) || 'personal';
+    }
+    var ex = ownState.items.find(function(x){ return x.id === item.id; });
+    if(!ex) ownState.items.push(item);
+    else if((item.updatedAt || 0) > (ex.updatedAt || 0)) Object.assign(ex, item);
+
+    if(state === ownState) state = ownState;
+    if(!cloudReady || !(await pushState(currentUid, ownState, true))) throw new Error('not saved');
+    await updateDoc(sref, { status: 'accepted', resolvedAt: Date.now() });
+    sugCache.delete(sid);
+    toast('Added to your schedule');
+    render();
+    refreshOwnerPanels();
+  } catch(err){
+    console.error(err);
+    toast('Could not accept');
+  }
+}
+
+async function rejectSuggestion(sid){
+  try {
+    await updateDoc(doc(db, 'users', currentUid, 'suggestions', sid), {
+      status: 'rejected', resolvedAt: Date.now()
+    });
+    sugCache.delete(sid);
+    refreshOwnerPanels();
+    toast('Rejected');
+  } catch(err){
+    console.error(err);
+    toast('Could not reject');
+  }
+}
+
+$('#suggestionsList').addEventListener('click', async function(e){
+  var btn = e.target.closest('button[data-act]');
+  if(!btn) return;
+  var row = btn.closest('.sugRow');
+  if(!row) return;
+  var sid = row.getAttribute('data-sid');
+  var act = btn.getAttribute('data-act');
+
+  if(act === 'viewfull'){
+    openSuggestionDetails(sid);
+    return;
+  }
+  if(act === 'reject'){
+    rejectSuggestion(sid);
+    return;
+  }
+  if(act === 'accept'){
+    acceptSuggestion(sid);
+    return;
+  }
+});
+
+$('#sugDetClose').addEventListener('click', function(){
+  $('#sugDetailsDlg').close();
+});
+$('#sugDetAccept').addEventListener('click', function(){
+  var sid = currentSugId;
+  $('#sugDetailsDlg').close();
+  if(sid) acceptSuggestion(sid);
+});
+$('#sugDetReject').addEventListener('click', function(){
+  var sid = currentSugId;
+  $('#sugDetailsDlg').close();
+  if(sid) rejectSuggestion(sid);
+});
+
+function renderRequestsPanel(list){
+  var card = $('#requestsCard');
+  var el = $('#requestsList');
+  if(!list.length){ card.style.display = 'none'; el.innerHTML = ''; return; }
+  card.style.display = '';
+  el.innerHTML = list.map(function(r){
+    return '<div class="reqRow" data-requid="' + esc(r.fromUid) + '">' +
+      '<div>' +
+        '<b>' + esc(r.fromEmail || r.fromUid) + '</b>' +
+        '<div class="meta">wants ' +
+          (r.desiredLevel === 'edit' ? 'edit (add items)' :
+           r.desiredLevel === 'suggest' ? 'to suggest items' : 'to view your schedule') +
+        '</div>' +
+      '</div>' +
+      '<div class="btncol">' +
+        '<button class="go" data-act="view">View</button>' +
+        '<button data-act="suggest">Suggest</button>' +
+        '<button data-act="edit">Edit</button>' +
+        '<button class="danger" data-act="reject">✕</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+$('#requestsList').addEventListener('click', async function(e){
+  var btn = e.target.closest('button[data-act]');
+  if(!btn) return;
+  var row = btn.closest('.reqRow');
+  if(!row) return;
+  var reqUid = row.getAttribute('data-requuid') || row.getAttribute('data-requid');
+  var act = btn.getAttribute('data-act');
+
+  if(act === 'reject'){
+    var rr = await rejectAccessRequest(reqUid);
+    if(rr.error){ toast(rr.error); return; }
+    toast('Rejected');
+    refreshOwnerPanels();
+    return;
+  }
+
+  var res = await approveAccessRequest(reqUid, act);
+  if(res.error){ toast(res.error); return; }
+  toast('Access granted (' + act + ')');
+  refreshOwnerPanels();
+  refreshEditTargets();
+});
+
+/* ---------- ZOOM ---------- */
+function setZoom(z){
+  if(!state) return;
+  var cal = $('#cal');
+  var viewStart = currentViewStart;
+  var topTime = viewStart + cal.scrollTop / PXPM;
+
+  state.settings.zoom = clampZoom(z);
+  render();
+
+  cal.scrollTop = Math.max(0, (topTime - currentViewStart) * PXPM);
+}
+$('#zoomIn').addEventListener('click', function(){
+  setZoom((state.settings.zoom || 1) + 0.15);
+});
+$('#zoomOut').addEventListener('click', function(){
+  setZoom((state.settings.zoom || 1) - 0.15);
+});
+$('#cal').addEventListener('wheel', function(e){
+  if(!e.ctrlKey && !e.metaKey) return;
+  e.preventDefault();
+  var step = e.deltaY < 0 ? 0.1 : -0.1;
+  setZoom((state.settings.zoom || 1) + step);
+}, {passive:false});
+
+/* ---------- DRAG & DROP ---------- */
+var drag = null;
+var autoScrollDir = 0;
+var autoScrollRaf = null;
+
+function makeGhost(item, width, count){
+  var g = document.createElement('div');
+  g.className = 'drag-ghost';
+  var c = colorOf(item.spaceId);
+  g.style.width = width + 'px';
+  g.style.height = (item.duration * PXPM) + 'px';
+  g.style.borderLeft = '3px solid ' + c;
+  var extra = (count && count > 1) ? (' × ' + count) : '';
+  g.innerHTML = '<b>' + esc(titleOf(item)) + '</b><i class="ghost-time">' + item.duration + ' min' + extra + '</i>';
+  document.body.appendChild(g);
+  return g;
+}
+
+function computeTarget(clientX, clientY){
+  var dayEls = drag.dayEls;
+  if(!dayEls.length) return null;
+  var firstRect = dayEls[0].getBoundingClientRect();
+  var colW = firstRect.width || 1;
+  var idx = Math.floor((clientX - firstRect.left) / colW);
+  if(idx < 0) idx = 0;
+  if(idx > 6) idx = 6;
+
+  var dayEl = dayEls[idx];
+  var rect = dayEl.getBoundingClientRect();
+  var dayMidnightMin = Math.floor(drag.days[idx].getTime() / 60000);
+  var yMin = (clientY - rect.top) / PXPM;
+
+  var rawStart = dayMidnightMin + yMin - (drag.grabY / PXPM);
+  var snapped = Math.round(rawStart / SNAP_MIN) * SNAP_MIN;
+
+  var minStart = dayMidnightMin;
+  var maxStart = dayMidnightMin + 1440 - drag.item.duration;
+  if(maxStart < minStart) maxStart = minStart;
+  if(snapped < minStart) snapped = minStart;
+  if(snapped > maxStart) snapped = maxStart;
+
+  return {dayIndex: idx, startMin: snapped, day: drag.days[idx]};
+}
+
+function findConflict(targetStart, targetEnd, draggedItem, draggedBlockStart){
+  for(var i=0; i<state.items.length; i++){
+    var it = state.items[i];
+    if(it.done) continue;
+    var sch = SCHED.get(it.id);
+    if(!sch) continue;
+    var blocks = sch.blocks || [];
+    for(var j=0; j<blocks.length; j++){
+      var b = blocks[j];
+      if(it.id === draggedItem.id && b.s === draggedBlockStart) continue;
+      if(b.s < targetEnd && b.e > targetStart) return it;
+    }
+  }
+  return null;
+}
+
+function dayHasSameItem(dayKey, draggedItem, draggedBlockStart){
+  var sch = SCHED.get(draggedItem.id);
+  if(!sch || !sch.blocks) return false;
+  for(var i=0; i<sch.blocks.length; i++){
+    var b = sch.blocks[i];
+    if(b.s === draggedBlockStart) continue;
+    if(dayKeyOf(new Date(b.s * 60000)) === dayKey) return true;
+  }
+  return false;
+}
+
+/* ---------- group drag (all blocks of the SAME item, by id) ---------- */
+function collectGroupBlocks(item){
+  var list = [];
+  state.items.forEach(function(it){
+    if(it.done) return;
+    if(it.id !== item.id) return;
+    var sch = SCHED.get(it.id);
+    if(!sch || !sch.blocks) return;
+    sch.blocks.forEach(function(b){
+      list.push({itemId: it.id, s: b.s, e: b.e});
+    });
+  });
+  return list;
+}
+
+function clearGroupHighlight(){
+  var els = document.querySelectorAll('#calBody .blk.group-moving');
+  els.forEach(function(el){ el.classList.remove('group-moving'); });
+}
+
+function highlightGroupBlocks(){
+  if(!drag || !drag.groupMode) return;
+  var targetId = drag.item.id;
+  var els = document.querySelectorAll('#calBody .blk');
+  els.forEach(function(el){
+    if(el.getAttribute('data-id') === targetId){
+      el.classList.add('group-moving');
+    }
+  });
+}
+
+function findGroupConflict(newBlocks, groupItemIds){
+  for(var i=0; i<state.items.length; i++){
+    var it = state.items[i];
+    if(groupItemIds[it.id]) continue;
+    if(it.done) continue;
+    var sch = SCHED.get(it.id);
+    if(!sch || !sch.blocks) continue;
+    var blocks = sch.blocks || [];
+    for(var j=0; j<blocks.length; j++){
+      var b = blocks[j];
+      for(var k=0; k<newBlocks.length; k++){
+        var nb = newBlocks[k];
+        if(b.s < nb.e && b.e > nb.s) return it;
+      }
+    }
+  }
+  return null;
+}
+
+function applyGroupMove(d, targetStart){
+  var deltaAbs = targetStart - d.startMin;
+  if(deltaAbs === 0) return false;
+
+  var groupItemIds = {};
+  d.groupBlocks.forEach(function(gb){ groupItemIds[gb.itemId] = true; });
+
+  for(var i=0; i<d.groupBlocks.length; i++){
+    var gb0 = d.groupBlocks[i];
+    var it0 = state.items.find(function(x){ return x.id === gb0.itemId; });
+    if(!it0) continue;
+    if((gb0.e - gb0.s) !== it0.duration){
+      toast("Can't group-move split items");
+      return false;
+    }
+  }
+
+  var origDayMidnight = Math.floor(d.startMin / 1440) * 1440;
+  var targetDayMidnight = Math.floor(targetStart / 1440) * 1440;
+  var deltaDays = Math.round((targetDayMidnight - origDayMidnight) / 1440);
+
+  var newBlocks = [];
+  for(var gi=0; gi<d.groupBlocks.length; gi++){
+    var gb = d.groupBlocks[gi];
+    var dur = gb.e - gb.s;
+    var ns = gb.s + deltaAbs;
+    var expectedMidnight = Math.floor(gb.s / 1440) * 1440 + deltaDays * 1440;
+    if(ns < expectedMidnight || ns + dur > expectedMidnight + 1440){
+      toast('Group move would go outside the day');
+      return false;
+    }
+    newBlocks.push({ itemId: gb.itemId, s: ns, e: ns + dur, oldS: gb.s });
+  }
+
+  var conf = findGroupConflict(newBlocks, groupItemIds);
+  if(conf){
+    toast("Can't move group — overlaps \"" + titleOf(conf) + '"');
+    return false;
+  }
+
+  pushUndo();
+
+  var byItem = {};
+  newBlocks.forEach(function(nb){
+    if(!byItem[nb.itemId]) byItem[nb.itemId] = [];
+    byItem[nb.itemId].push(nb);
+  });
+
+  Object.keys(byItem).forEach(function(itemId){
+    var it = state.items.find(function(x){ return x.id === itemId; });
+    if(!it) return;
+    var list = byItem[itemId];
+
+    if(it.fixedStart){
+      it.fixedStart = new Date(list[0].s * 60000).toISOString();
+      it.updatedAt = Date.now();
+      return;
+    }
+
+    var newOverrides = Object.assign({}, it.dayOverrides || {});
+    var oldWeekdaysToRemove = {};
+    var newWeekdaysToAdd = {};
+    var newWeekdaySet = {};
+
+    list.forEach(function(nb){
+      var oldD = new Date(nb.oldS * 60000);
+      var newD = new Date(nb.s * 60000);
+      var oldKey = dayKeyOf(oldD);
+      var newKey = dayKeyOf(newD);
+
+      if(oldKey !== newKey){
+        delete newOverrides[oldKey];
+        oldWeekdaysToRemove[oldD.getDay()] = true;
+      }
+      newWeekdaysToAdd[newD.getDay()] = true;
+      newWeekdaySet[newD.getDay()] = true;
+      newOverrides[newKey] = nb.s;
+    });
+
+    Object.keys(newWeekdaysToAdd).forEach(function(wdStr){
+      var wd = parseInt(wdStr, 10);
+      if(it.days.indexOf(wd) === -1) it.days.push(wd);
+    });
+
+    Object.keys(oldWeekdaysToRemove).forEach(function(wdStr){
+      var wd = parseInt(wdStr, 10);
+      if(!newWeekdaySet[wd]){
+        var idx = it.days.indexOf(wd);
+        if(idx >= 0) it.days.splice(idx, 1);
+      }
+    });
+
+    if(!it.days.length){
+      it.days = Object.keys(newWeekdaysToAdd).map(function(x){ return parseInt(x, 10); });
+      if(!it.days.length) it.days = [0,1,2,3,4,5,6];
+    }
+
+    it.dayOverrides = newOverrides;
+    it.fixedStart = null;
+    it.updatedAt = Date.now();
+  });
+
+  return true;
+}
+
+function applyDragTarget(target){
+  if(!drag) return;
+  drag.dayEls.forEach(function(el, i){
+    el.classList.toggle('dragover', !!target && i === target.dayIndex);
+  });
+  if(drag.ghost && target){
+    var timeEl = drag.ghost.querySelector('.ghost-time');
+    if(timeEl){
+      var cnt = (drag.groupMode && drag.groupBlocks && drag.groupBlocks.length > 1)
+        ? (' × ' + drag.groupBlocks.length) : '';
+      timeEl.textContent = fmtTime(target.startMin) + '–' +
+        fmtTime(target.startMin + drag.item.duration) + cnt;
+    }
+  }
+}
+
+function startAutoScroll(){
+  if(autoScrollRaf) return;
+  function tick(){
+    if(!drag){ autoScrollRaf = null; return; }
+    if(autoScrollDir){
+      var cal = $('#cal');
+      var before = cal.scrollTop;
+      cal.scrollTop += autoScrollDir * 14;
+      if(cal.scrollTop !== before && drag.lastX != null && drag.lastY != null){
+        var target = computeTarget(drag.lastX, drag.lastY);
+        drag.target = target;
+        applyDragTarget(target);
+      }
+    }
+    autoScrollRaf = requestAnimationFrame(tick);
+  }
+  autoScrollRaf = requestAnimationFrame(tick);
+}
+
+function stopAutoScroll(){
+  autoScrollDir = 0;
+  if(autoScrollRaf){ cancelAnimationFrame(autoScrollRaf); autoScrollRaf = null; }
+}
+
+function onDragMove(e){
+  if(!drag) return;
+  var dx = e.clientX - drag.startX;
+  var dy = e.clientY - drag.startY;
+  if(!drag.moved && Math.sqrt(dx*dx + dy*dy) < 4) return;
+  drag.moved = true;
+
+  drag.lastX = e.clientX;
+  drag.lastY = e.clientY;
+
+  if(!drag.ghost){
+    var count = (drag.groupMode && drag.groupBlocks) ? drag.groupBlocks.length : 1;
+    drag.ghost = makeGhost(drag.item, drag.rectWidth, count);
+    if(drag.originEl) drag.originEl.classList.add('dragging');
+    if(drag.groupMode && !drag.highlighted){
+      drag.highlighted = true;
+      highlightGroupBlocks();
+    }
+  }
+  drag.ghost.style.left = (e.clientX - drag.grabX) + 'px';
+  drag.ghost.style.top  = (e.clientY - drag.grabY) + 'px';
+
+  var target = computeTarget(e.clientX, e.clientY);
+  drag.target = target;
+  applyDragTarget(target);
+
+  var cal = $('#cal');
+  var calRect = cal.getBoundingClientRect();
+  var edge = 30;
+  var topZone = calRect.top + edge;
+  var bottomZone = calRect.bottom - edge;
+  if(e.clientY < topZone) autoScrollDir = -1;
+  else if(e.clientY > bottomZone) autoScrollDir = 1;
+  else autoScrollDir = 0;
+  if(autoScrollDir) startAutoScroll();
+}
+
+function endDrag(e){
+  if(!drag) return;
+  stopAutoScroll();
+  clearGroupHighlight();
+  document.removeEventListener('pointermove', onDragMove);
+  document.removeEventListener('pointerup', endDrag);
+  document.removeEventListener('pointercancel', endDrag);
+  document.body.style.cursor = '';
+
+  var d = drag;
+  drag = null;
+
+  if(d.ghost) d.ghost.remove();
+  if(d.originEl) d.originEl.classList.remove('dragging');
+  d.dayEls.forEach(function(el){ el.classList.remove('dragover'); });
+
+  if(d.moved && d.target){
+    var item = d.item;
+    var targetStart = d.target.startMin;
+
+    if(d.groupMode && d.groupBlocks && d.groupBlocks.length > 1){
+      var moved = applyGroupMove(d, targetStart);
+      if(moved){
+        lastDragEnd = Date.now();
+        render();
+        toast('Moved ' + d.groupBlocks.length + ' blocks');
+      }
+      return;
+    }
+
+    var targetEnd = targetStart + item.duration;
+    var targetDayKey = dayKeyOf(d.target.day);
+    var targetWeekday = d.target.day.getDay();
+
+    var conflict = findConflict(targetStart, targetEnd, item, d.startMin);
+    if(conflict){
+      var msg = (conflict.id === item.id)
+        ? "Can't move there — that time is already used by this item"
+        : 'Can\'t move there — overlaps "' + titleOf(conflict) + '"';
+      toast(msg);
+      return;
+    }
+
+    var mySch = SCHED.get(item.id);
+    var blockCount = (mySch && mySch.blocks) ? mySch.blocks.length : 0;
+    if(blockCount > 1 && targetDayKey !== d.origDayKey &&
+       dayHasSameItem(targetDayKey, item, d.startMin)){
+      toast("Can't move there — " + DAY_NAMES[targetWeekday] + " already has this item");
+      return;
+    }
+
+    pushUndo();
+    var origDayKey = d.origDayKey;
+    var origWeekday = d.origWeekday;
+
+    if(blockCount > 1){
+      if(!item.dayOverrides) item.dayOverrides = {};
+      item.dayOverrides[targetDayKey] = targetStart;
+
+      if(origWeekday != null && origWeekday !== targetWeekday){
+        var idx = item.days.indexOf(origWeekday);
+        if(idx >= 0) item.days.splice(idx, 1);
+        if(item.days.indexOf(targetWeekday) === -1) item.days.push(targetWeekday);
+        if(!item.days.length) item.days = [targetWeekday];
+        if(origDayKey && origDayKey !== targetDayKey){
+          delete item.dayOverrides[origDayKey];
+        }
+      }
+
+      item.fixedStart = null;
+      item.updatedAt = Date.now();
+      lastDragEnd = Date.now();
+      render();
+      toast('Pinned ' + fmtTime(targetStart) + ' on ' +
+        d.target.day.toLocaleDateString(undefined,{weekday:'short'}));
+    } else {
+      item.fixedStart = new Date(targetStart * 60000).toISOString();
+      if(origWeekday != null && origWeekday !== targetWeekday){
+        var idx2 = item.days.indexOf(origWeekday);
+        if(idx2 >= 0) item.days.splice(idx2, 1);
+        if(item.days.indexOf(targetWeekday) === -1) item.days.push(targetWeekday);
+        if(!item.days.length) item.days = [targetWeekday];
+      }
+      item.updatedAt = Date.now();
+      lastDragEnd = Date.now();
+      render();
+      toast('Moved: ' + titleOf(item) + ' → ' +
+        d.target.day.toLocaleDateString(undefined,{weekday:'short'}) + ' ' +
+        fmtTime(targetStart));
+    }
+  }
+}
+
+$('#calBody').addEventListener('pointerdown', function(e){
+  if(e.button !== undefined && e.button !== 0) return;
+  if(!canEditView()) return;
+  var blk = e.target.closest('.blk');
+  if(!blk) return;
+  if(blk.classList.contains('unscheduled')) return;
+
+  var id = blk.getAttribute('data-id');
+  var item = state.items.find(function(x){ return x.id === id; });
+  if(!item) return;
+  var startMin = parseInt(blk.getAttribute('data-start'), 10);
+  if(isNaN(startMin)) return;
+
+  var dayEl = blk.closest('.day');
+  var origWeekday = null;
+  var origDayKey = null;
+  if(dayEl){
+    origDayKey = dayEl.getAttribute('data-day');
+    var parts = origDayKey.split('-');
+    origWeekday = new Date(+parts[0], +parts[1]-1, +parts[2]).getDay();
+  }
+
+  var rect = blk.getBoundingClientRect();
+  var dayEls = Array.prototype.slice.call(document.querySelectorAll('#calBody .day'));
+  if(!dayEls.length) return;
+
+  var wantGroup = !!(e.shiftKey || e.altKey);
+  var groupBlocks = null;
+  if(wantGroup){
+    groupBlocks = collectGroupBlocks(item);
+    if(groupBlocks.length <= 1) wantGroup = false;
+  }
+
+  drag = {
+    item: item,
+    originEl: blk,
+    startMin: startMin,
+    grabX: e.clientX - rect.left,
+    grabY: e.clientY - rect.top,
+    rectWidth: rect.width,
+    startX: e.clientX,
+    startY: e.clientY,
+    moved: false,
+    ghost: null,
+    target: null,
+    days: getWeekDays(),
+    dayEls: dayEls,
+    origWeekday: origWeekday,
+    origDayKey: origDayKey,
+    lastX: null,
+    lastY: null,
+    groupMode: wantGroup,
+    groupBlocks: groupBlocks,
+    highlighted: false
+  };
+
+  document.addEventListener('pointermove', onDragMove);
+  document.addEventListener('pointerup', endDrag);
+  document.addEventListener('pointercancel', endDrag);
+});
+
+/* ---------- space chips ---------- */
+$('#spaces').addEventListener('click', function(e){
+  var chip = e.target.closest('.chip');
+  if(!chip) return;
+  state.activeSpace = chip.getAttribute('data-space') || null;
+  render();
+});
+
+/* ---------- calendar / list clicks ---------- */
+$('#calBody').addEventListener('click', function(e){
+  if(Date.now() - lastDragEnd < 300) return;
+  var blk = e.target.closest('.blk');
+  if(!blk) return;
+  if(blk.classList.contains('unscheduled')){
+    openItem(blk.getAttribute('data-id'));
+    return;
+  }
+  if(!canEditView()){
+    toast(canSuggestView() ? 'Suggest mode — use the form on the left to suggest items' : 'Read only — you cannot edit this schedule');
+    return;
+  }
+  openItem(blk.getAttribute('data-id'));
+});
+$('#itemList').addEventListener('click', function(e){
+  if(!canEditView()) return;
+  var row = e.target.closest('.li');
+  if(row) openItem(row.getAttribute('data-id'));
+});
+
+/* ---------- week navigation ---------- */
+$('#prevWeek').addEventListener('click', function(){ state.weekOffset--; render(); });
+$('#nextWeek').addEventListener('click', function(){ state.weekOffset++; render(); });
+$('#todayBtn').addEventListener('click', function(){ state.weekOffset = 0; render(); });
+
+$('#jumpDate').addEventListener('change', function(){
+  if(!this.value || !state) return;
+  var d = new Date(this.value + 'T00:00:00');
+  if(isNaN(d.getTime())) return;
+  var today = new Date(); today.setHours(0,0,0,0);
+  var diffDays = Math.floor((d - today) / 86400000);
+  state.weekOffset = Math.floor(diffDays / 7);
+  render();
+});
+
+/* ---------- view picker ---------- */
+$('#viewPicker').addEventListener('change', function(){
+  setViewing(this.value || null);
+});
+
+/* ---------- unified sharing hub ---------- */
+function extractShareCode(str){
+  str = (str || '').trim();
+  if(!str) return '';
+  var m = str.match(/#join=(.+)$/);
+  if(m) return decodeURIComponent(m[1]);
+  return str;
+}
+
+async function requestAccessFromCode(code){
+  var payload;
+  try { payload = decodeShare(code); }
+  catch(e){ return { error: 'Invalid code' }; }
+  if(!payload || payload.type !== 'schedule-share' || !payload.uid){
+    return { error: 'That is not a schedule share code' };
+  }
+  if(payload.uid === currentUid){
+    return { error: 'That is your own schedule' };
+  }
+  var res = await sendAccessRequestByUid(payload.uid, payload.email || payload.uid, 'edit');
+  if(res.error) return { error: res.error };
+  return { ok: true };
+}
+
+function openSharingDialog(){
+  if(!auth.currentUser){
+    toast('Sign in first to share or add friends');
+    openAuth();
+    return;
+  }
+  $('#shareEmail').value = '';
+  $('#shareLevel').value = 'edit';
+  $('#shareEmailMsg').textContent = '';
+  $('#shareEmailMsg').style.color = '';
+  $('#shareCopyLinkMsg').textContent = '';
+  $('#shareCodeIn').value = '';
+  $('#shareCodeMsg').textContent = '';
+  $('#shareCodeMsg').style.color = '';
+  $('#sharingDlg').showModal();
+  loadSharingIncoming();
+  loadSharingAccessList();
+  loadSharingReceivedList();
+  setTimeout(function(){ $('#shareEmail').focus(); }, 30);
+}
+
+async function loadSharingIncoming(){
+  var wrap = $('#shareIncomingWrap');
+  var el = $('#shareIncomingList');
+  if(!currentUid){ wrap.style.display = 'none'; return; }
+  try {
+    const snap = await getDocs(collection(db, 'users', currentUid, 'requests'));
+    var list = [];
+    snap.forEach(function(d){ list.push(Object.assign({ _id: d.id }, d.data())); });
+    if(!list.length){ wrap.style.display = 'none'; el.innerHTML = ''; return; }
+    wrap.style.display = '';
+    el.innerHTML = list.map(function(r){
+      return '<div class="reqRow" data-requid="' + esc(r.fromUid) + '">' +
+        '<div>' +
+          '<b>' + esc(r.fromEmail || r.fromUid) + '</b>' +
+          '<div class="meta">wants ' +
+            (r.desiredLevel === 'edit' ? 'edit access' :
+             r.desiredLevel === 'suggest' ? 'to suggest items' : 'to view your schedule') +
+          '</div>' +
+        '</div>' +
+        '<div class="btncol">' +
+          '<button class="go" data-sact="view">View</button>' +
+          '<button data-sact="suggest">Suggest</button>' +
+          '<button data-sact="edit">Edit</button>' +
+          '<button class="danger" data-sact="reject">✕</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  } catch(e){
+    console.error(e);
+    wrap.style.display = 'none';
+  }
+}
+
+$('#shareIncomingList').addEventListener('click', async function(e){
+  var btn = e.target.closest('button[data-sact]');
+  if(!btn) return;
+  var row = btn.closest('.reqRow');
+  if(!row) return;
+  var reqUid = row.getAttribute('data-requid');
+  var act = btn.getAttribute('data-sact');
+
+  if(act === 'reject'){
+    var rr = await rejectAccessRequest(reqUid);
+    if(rr.error){ toast(rr.error); return; }
+    toast('Rejected');
+  } else {
+    var res = await approveAccessRequest(reqUid, act);
+    if(res.error){ toast(res.error); return; }
+    toast('Access granted (' + act + ')');
+  }
+  loadSharingIncoming();
+  loadSharingAccessList();
+  refreshOwnerPanels();
+  refreshEditTargets();
+});
+
+async function loadSharingAccessList(){
+  var el = $('#shareAccessList');
+  if(!el) return;
+  if(!currentUid){ el.innerHTML = '<div class="meta">Sign in to manage sharing.</div>'; return; }
+  try {
+    const snap = await getDoc(doc(db, 'users', currentUid));
+    const d = (snap.exists() && snap.data()) || {};
+    const people = d.people || {};
+    const map = new Map();
+    (d.viewers || []).forEach(function(u){ map.set(u, 'view'); });
+    (d.suggesters || []).forEach(function(u){ map.set(u, 'suggest'); });
+    (d.editors || []).forEach(function(u){ map.set(u, 'edit'); });
+    if(!map.size){
+      el.innerHTML = '<div class="meta">Nobody has access to your schedule yet.</div>';
+      return;
+    }
+    el.innerHTML = Array.from(map.entries()).map(function(pair){
+      var u = pair[0], level = pair[1];
+      var email = (people[u] && people[u].email) || u;
+      return '<div class="spacerow">' +
+        '<span class="dot" style="background:#4f8cff"></span>' +
+        '<span style="flex:1;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
+          esc(email) +
+        '</span>' +
+        '<select class="accessSelect" data-access-uid="' + esc(u) + '">' +
+          '<option value="view"' + (level === 'view' ? ' selected' : '') + '>View only</option>' +
+          '<option value="suggest"' + (level === 'suggest' ? ' selected' : '') + '>Can suggest</option>' +
+          '<option value="edit"' + (level === 'edit' ? ' selected' : '') + '>Can edit</option>' +
+        '</select>' +
+        '<button class="iconbtn danger" data-remove-access="' + esc(u) + '" title="Remove access">✕</button>' +
+      '</div>';
+    }).join('');
+  } catch(e){
+    console.error(e);
+    el.innerHTML = '<div class="meta">Could not load.</div>';
+  }
+}
+
+async function loadSharingReceivedList(){
+  var el = $('#shareReceivedList');
+  if(!el) return;
+  if(!currentUid){ el.innerHTML = '<div class="meta">Sign in to see shared schedules.</div>'; return; }
+  var list = getSharedList();
+  if(!list.length){
+    el.innerHTML = '<div class="meta">Nobody has shared their schedule with you yet.</div>';
+    return;
+  }
+  el.innerHTML = '<div class="meta">Checking access…</div>';
+  var results = [];
+  for(var i=0; i<list.length; i++){
+    var s = list[i];
+    if(s.uid === currentUid) continue;
+    try {
+      const snap = await getDoc(doc(db, 'users', s.uid));
+      if(!snap.exists()){
+        results.push({ uid: s.uid, email: s.email || s.uid, access: null, missing: true });
+        continue;
+      }
+      const d = snap.data() || {};
+      var access = null;
+      if((d.editors || []).indexOf(currentUid) >= 0) access = 'edit';
+      else if((d.suggesters || []).indexOf(currentUid) >= 0) access = 'suggest';
+      else if((d.viewers || []).indexOf(currentUid) >= 0) access = 'view';
+      results.push({ uid: s.uid, email: d.email || s.email || s.uid, access: access });
+    } catch(e){
+      results.push({ uid: s.uid, email: s.email || s.uid, access: null });
+    }
+  }
+  if(!results.length){
+    el.innerHTML = '<div class="meta">Nobody has shared their schedule with you yet.</div>';
+    return;
+  }
+  var labelOf = { view:'View only', suggest:'Can suggest', edit:'Can edit' };
+  el.innerHTML = results.map(function(r){
+    var dotColor = r.access ? '#3fb950' : '#8b949e';
+    var right = '';
+    if(r.access){
+      right = '<button class="navbtn go" data-view-uid="' + esc(r.uid) + '" style="min-width:60px">View</button>';
+    } else {
+      right = '<span class="meta" style="margin:0">Pending approval</span>';
+    }
+    return '<div class="spacerow">' +
+      '<span class="dot" style="background:' + dotColor + '"></span>' +
+      '<span style="flex:1;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
+        esc(r.email) +
+        (r.access ? ' <i style="color:var(--dim)">— ' + labelOf[r.access] + '</i>' : '') +
+      '</span>' +
+      right +
+    '</div>';
+  }).join('');
+}
+
+$('#btnShare').addEventListener('click', openSharingDialog);
+$('#sharingClose').addEventListener('click', function(){ $('#sharingDlg').close(); });
+
+$('#shareAddByEmail').addEventListener('click', async function(){
+  var email = $('#shareEmail').value.trim();
+  var level = $('#shareLevel').value || 'edit';
+  var msgEl = $('#shareEmailMsg');
+  msgEl.textContent = '';
+  msgEl.style.color = '';
+
+  if(!email){ msgEl.textContent = 'Enter an email address'; msgEl.style.color = 'var(--danger)'; return; }
+
+  msgEl.textContent = 'Looking up…';
+  var targetUid = await lookupEmail(email);
+  if(!targetUid){ msgEl.textContent = 'No AutoSched account uses that email.'; msgEl.style.color = 'var(--danger)'; return; }
+  if(targetUid === currentUid){ msgEl.textContent = "That's your own email."; msgEl.style.color = 'var(--danger)'; return; }
+
+  var res = await sendAccessRequestByUid(targetUid, email, level);
+  if(res.error){ msgEl.textContent = res.error; msgEl.style.color = 'var(--danger)'; return; }
+
+  msgEl.textContent = 'Request sent. They\'ll appear in your Viewing menu once they approve.';
+  msgEl.style.color = '';
+  $('#shareEmail').value = '';
+  toast('Request sent to ' + email);
+  await loadSharingReceivedList();
+});
+
+$('#shareCopyLink').addEventListener('click', function(){
+  if(!currentUid){ toast('Sign in first'); return; }
+  var code = encodeShare({
+    v: 1,
+    type: 'schedule-share',
+    uid: currentUid,
+    email: auth.currentUser ? auth.currentUser.email : ''
+  });
+  var link = location.href.split('#')[0] + '#join=' + encodeURIComponent(code);
+  copyText(link, this);
+  $('#shareCopyLinkMsg').textContent = 'Link copied — send it to a friend. They open it to request access.';
+});
+
+$('#shareCodeJoin').addEventListener('click', async function(){
+  var raw = $('#shareCodeIn').value.trim();
+  var msgEl = $('#shareCodeMsg');
+  msgEl.textContent = '';
+  msgEl.style.color = '';
+
+  if(!raw){ msgEl.textContent = 'Paste an invite link or code'; msgEl.style.color = 'var(--danger)'; return; }
+
+  var code = extractShareCode(raw);
+  var res = await requestAccessFromCode(code);
+  if(res.error){ msgEl.textContent = res.error; msgEl.style.color = 'var(--danger)'; return; }
+
+  msgEl.textContent = 'Request sent. Once they approve, click View below.';
+  msgEl.style.color = '';
+  $('#shareCodeIn').value = '';
+  toast('Request sent');
+  await loadSharingReceivedList();
+});
+$('#shareAccessList').addEventListener('change', async function(e){
+  var sel = e.target.closest('select.accessSelect');
+  if(!sel) return;
+  var uid = sel.getAttribute('data-access-uid');
+  var newLevel = sel.value;
+  var res = await updateAccessLevel(uid, newLevel);
+  if(res.error){
+    toast(res.error);
+    loadSharingAccessList();   /* refresh to undo the visual change */
+    return;
+  }
+  toast('Access updated to ' + newLevel);
+  loadSharingAccessList();
+  refreshEditTargets();
+  renderViewPicker();
+});
+$('#shareAccessList').addEventListener('click', async function(e){
+  var btn = e.target.closest('[data-remove-access]');
+  if(!btn) return;
+  var targetUid = btn.getAttribute('data-remove-access');
+  inPageConfirm('Remove this person\'s access?', async function(){
+    try {
+      const upd = {
+        viewers: arrayRemove(targetUid),
+        suggesters: arrayRemove(targetUid),
+        editors: arrayRemove(targetUid)
+      };
+      upd['people.' + targetUid] = deleteField();
+      await updateDoc(doc(db, 'users', currentUid), upd);
+      await loadSharingAccessList();
+      toast('Removed');
+    } catch(err){
+      console.error(err);
+      toast('Could not update');
+    }
+  });
+});
+
+$('#shareReceivedList').addEventListener('click', function(e){
+  var btn = e.target.closest('[data-view-uid]');
+  if(!btn) return;
+  var uid = btn.getAttribute('data-view-uid');
+  $('#sharingDlg').close();
+  setViewing(uid);
+});
+
+/* ---------- item dialog ---------- */
+var currentId = null;
+
+function openItem(id){
+  var it = state.items.find(function(x){ return x.id === id; });
+  if(!it) return;
+  currentId = id;
+
+  $('#eTitle').value = it.title;
+  $('#eDur').value = it.duration;
+  $('#ePrio').value = String(it.priority);
+  $('#eSpace').innerHTML = state.spaces.map(function(s){
+    return '<option value="' + s.id + '"' + (s.id === it.spaceId ? ' selected' : '') + '>' +
+      esc(s.name) + '</option>';
+  }).join('');
+  $('#eDeadline').value = it.deadline ? toLocalInput(it.deadline) : '';
+  $('#eAtTime').value = it.atTime != null
+    ? pad(Math.floor(it.atTime/60)) + ':' + pad(it.atTime%60)
+    : '';
+  $('#eRepeat').checked = !!it.repeatEachDay;
+  $('#eDone').textContent = it.done ? 'Mark not done' : 'Mark done';
+  $('#ePin').textContent = it.fixedStart ? 'Unpin' : 'Pin to first slot';
+
+  var overrideCount = it.dayOverrides ? Object.keys(it.dayOverrides).length : 0;
+  $('#eClearOverrides').style.display = overrideCount ? '' : 'none';
+
+  var sch = SCHED.get(it.id);
+  var info;
+  if(sch && sch.blocks && sch.blocks.length){
+    var shown = sch.blocks.slice(0, 6).map(fmtBlock);
+    info = 'Scheduled: ' + shown.join(', ') +
+      (sch.blocks.length > 6 ? ' … (+' + (sch.blocks.length - 6) + ' more)' : '');
+    if(sch.remaining) info += ' · ' + sch.remaining + ' min did not fit';
+  } else {
+    info = 'Not scheduled';
+    if(sch && sch.remaining) info += ' — ' + sch.remaining + ' min left';
+  }
+  if(overrideCount) info += ' · ' + overrideCount + ' pinned time' + (overrideCount > 1 ? 's' : '');
+  $('#eInfo').textContent = info;
+
+  $('#itemDlg').showModal();
+}
+
+$('#eSave').addEventListener('click', function(){
+  if(!canEditView()) return;
+  var it = state.items.find(function(x){ return x.id === currentId; });
+  if(!it) return;
+  pushUndo();
+  it.title = $('#eTitle').value.trim() || 'Untitled';
+  it.duration = Math.max(5, parseInt($('#eDur').value, 10) || it.duration);
+  it.priority = parseInt($('#ePrio').value, 10) || it.priority;
+  it.spaceId = $('#eSpace').value || it.spaceId;
+  it.deadline = $('#eDeadline').value ? new Date($('#eDeadline').value).toISOString() : null;
+  var atv = $('#eAtTime').value;
+  it.atTime = atv ? parseHM(atv) : null;
+  it.repeatEachDay = $('#eRepeat').checked;
+  it.updatedAt = Date.now();
+  $('#itemDlg').close();
+  render();
+});
+
+$('#eDone').addEventListener('click', function(){
+  if(!canEditView()) return;
+  var it = state.items.find(function(x){ return x.id === currentId; });
+  if(!it) return;
+  pushUndo();
+  it.done = !it.done;
+  it.updatedAt = Date.now();
+  $('#itemDlg').close();
+  render();
+});
+
+$('#ePin').addEventListener('click', function(){
+  if(!canEditView()) return;
+  var it = state.items.find(function(x){ return x.id === currentId; });
+  if(!it) return;
+  if(it.fixedStart){
+    pushUndo();
+    it.fixedStart = null;
+  } else {
+    var sch = SCHED.get(it.id);
+    if(!sch || !sch.blocks || !sch.blocks.length){
+      alert('Not scheduled yet — nothing to pin.');
+      return;
+    }
+    pushUndo();
+    it.fixedStart = new Date(sch.blocks[0].s * 60000).toISOString();
+  }
+  it.updatedAt = Date.now();
+  $('#itemDlg').close();
+  render();
+});
+
+$('#eClearOverrides').addEventListener('click', function(){
+  if(!canEditView()) return;
+  var it = state.items.find(function(x){ return x.id === currentId; });
+  if(!it) return;
+  pushUndo();
+  it.dayOverrides = {};
+  it.updatedAt = Date.now();
+  $('#itemDlg').close();
+  render();
+});
+
+$('#eDelete').addEventListener('click', function(){
+  if(!canEditView()) return;
+  pushUndo();
+  tombstone(currentId);
+  state.items = state.items.filter(function(x){ return x.id !== currentId; });
+  $('#itemDlg').close();
+  render();
+});
+
+$('#eClose').addEventListener('click', function(){ $('#itemDlg').close(); });
+
+/* ---------- settings ---------- */
+$('#btnSettings').addEventListener('click', function(){
+  renderSpaceList();
+  var S = state.settings;
+  var hOpts = '';
+  for(var h=0; h<=24; h++) hOpts += '<option value="' + (h*60) + '">' + pad(h) + ':00</option>';
+  $('#setStart').innerHTML = hOpts;
+  $('#setEnd').innerHTML = hOpts;
+  $('#setStart').value = String(S.dayStart);
+  $('#setEnd').value = String(S.dayEnd);
+  $('#setHorizon').value = S.horizon;
+  $('#setBuffer').value = S.buffer;
+  $('#setGap').checked = (S.addGap !== false);
+  $('#setBuffer').disabled = !$('#setGap').checked;
+  $('#settingsDlg').showModal();
+});
+
+function renderSpaceList(){
+  var html = '';
+  state.spaces.forEach(function(s){
+    var col = colorOf(s.id);
+    html += '<div class="spacerow">' +
+      '<input type="color" class="spacecolor" value="' + esc(col) + '" data-color="' + esc(s.id) + '" title="Space colour">' +
+      '<input class="spacename" value="' + esc(s.name) + '" data-rename="' + s.id + '">' +
+      (state.spaces.length > 1 ? '<button class="iconbtn danger" data-del="' + s.id + '">✕</button>' : '') +
+      '</div>';
+  });
+  $('#spaceList').innerHTML = html;
+}
+
+$('#spaceList').addEventListener('click', function(e){
+  var dl = e.target.closest('[data-del]');
+  if(dl){
+    var id = dl.getAttribute('data-del');
+    inPageConfirm('Delete this space and all its items?', function(){
+      pushUndo();
+      tombstone(id);
+      state.items.forEach(function(i){ if(i.spaceId === id) tombstone(i.id); });
+      state.spaces = state.spaces.filter(function(s){ return s.id !== id; });
+      state.items = state.items.filter(function(i){ return i.spaceId !== id; });
+      if(state.activeSpace === id) state.activeSpace = null;
+      renderSpaceList();
+      syncSpaceSelect();
+      render();
+    });
+  }
+});
+
+$('#spaceList').addEventListener('input', function(e){
+  var cid = e.target.getAttribute('data-color');
+  if(cid){
+    var csp = state.spaces.find(function(s){ return s.id === cid; });
+    if(csp){ csp.color = e.target.value; csp.updatedAt = Date.now(); }
+    render();
+    return;
+  }
+  var id = e.target.getAttribute('data-rename');
+  if(!id) return;
+  var sp = state.spaces.find(function(s){ return s.id === id; });
+  if(sp){ sp.name = e.target.value; sp.updatedAt = Date.now(); }
+  renderSpaces();
+  syncSpaceSelect();
+  saveState();
+});
+
+$('#addSpace').addEventListener('click', function(){
+  var name = prompt('Space name:', 'Shared');
+  if(!name) return;
+  pushUndo();
+  state.spaces.push({id: uid(), name: name, color: PALETTE[state.spaces.length % PALETTE.length]});
+  renderSpaceList();
+  syncSpaceSelect();
+  render();
+});
+
+$('#setGap').addEventListener('change', function(){
+  $('#setBuffer').disabled = !this.checked;
+});
+
+$('#setClose').addEventListener('click', function(){
+  var start = parseInt($('#setStart').value, 10);
+  var end = parseInt($('#setEnd').value, 10);
+  state.settings.dayStart = start;
+  state.settings.dayEnd = Math.max(end, start + 60);
+  state.settings.horizon = Math.max(1, parseInt($('#setHorizon').value, 10) || 30);
+  state.settings.buffer = Math.max(0, parseInt($('#setBuffer').value, 10) || 0);
+  state.settings.addGap = $('#setGap').checked;
+  $('#settingsDlg').close();
+  render();
+});
+
+/* ---------- account (Firebase) ---------- */
+function updateAccountButton(){
+  var u = auth.currentUser;
+  var btn = $('#btnAccount');
+  btn.textContent = u ? ('👤 ' + (u.email || 'account')) : 'Sign in';
+  btn.classList.toggle('on', !!u);
+}
+
+function authMsg(text, bad){
+  var el = $('#authMsg');
+  el.textContent = text || '';
+  el.style.color = bad ? 'var(--danger)' : '';
+}
+
+function openAuth(){
+  authMsg('');
+  $('#authHint').textContent = 'Accounts sync through Firebase — sign in on any device.';
+  $('#authUser').value = '';
+  $('#authPass').value = '';
+  $('#authDlg').showModal();
+  setTimeout(function(){ $('#authUser').focus(); }, 30);
+}
+
+$('#btnAccount').addEventListener('click', function(){
+  if(auth.currentUser){
+    $('#acctName').textContent = auth.currentUser.email || auth.currentUser.uid;
+    $('#accountDlg').showModal();
+  } else {
+    openAuth();
+  }
+});
+
+$('#authClose').addEventListener('click', function(){ $('#authDlg').close(); });
+
+$('#authSignIn').addEventListener('click', async function(){
+  var email = $('#authUser').value.trim();
+  var pw = $('#authPass').value;
+  if(!email || !pw){ authMsg('Enter email and password.', true); return; }
+  try {
+    await signInWithEmailAndPassword(auth, email, pw);
+    authMsg('');
+    $('#authDlg').close();
+  } catch(e){
+    authMsg(friendlyAuthError(e), true);
+  }
+});
+
+$('#authSignUp').addEventListener('click', async function(){
+  var email = $('#authUser').value.trim();
+  var pw = $('#authPass').value;
+  if(!email){ authMsg('Enter an email address.', true); return; }
+  if(pw.length < 6){ authMsg('Password needs at least 6 characters.', true); return; }
+  try {
+    await createUserWithEmailAndPassword(auth, email, pw);
+    authMsg('');
+    $('#authDlg').close();
+  } catch(e){
+    authMsg(friendlyAuthError(e), true);
+  }
+});
+
+function friendlyAuthError(e){
+  var code = (e && e.code) || '';
+  if(code === 'auth/invalid-email') return 'That email address looks invalid.';
+  if(code === 'auth/user-not-found') return 'No account with that email — create one instead.';
+  if(code === 'auth/wrong-password' || code === 'auth/invalid-credential') return 'Wrong email or password.';
+  if(code === 'auth/email-already-in-use') return 'That email is already registered — sign in instead.';
+  if(code === 'auth/weak-password') return 'Password needs at least 6 characters.';
+  if(code === 'auth/network-request-failed') return 'Network error — check your connection.';
+  return (e && e.message) || 'Something went wrong.';
+}
+
+$('#authPass').addEventListener('keydown', function(e){
+  if(e.key === 'Enter'){ e.preventDefault(); $('#authSignIn').click(); }
+});
+$('#authUser').addEventListener('keydown', function(e){
+  if(e.key === 'Enter'){ e.preventDefault(); $('#authPass').focus(); }
+});
+
+$('#acctClose').addEventListener('click', function(){ $('#accountDlg').close(); });
+$('#acctSignOut').addEventListener('click', async function(){
+  $('#accountDlg').close();
+  try { await signOut(auth); } catch(e){ console.error(e); }
+});
+
+/* ---------- sharing code encode/decode ---------- */
+function encodeShare(obj){
+  var json = JSON.stringify(obj);
+  var bytes = new TextEncoder().encode(json);
+  var bin = '';
+  var chunk = 0x8000;
+  for(var i=0; i<bytes.length; i+=chunk){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i+chunk));
+  }
+  return btoa(bin);
+}
+
+function decodeShare(code){
+  var clean = code.replace(/\s+/g, '');
+  var bin = atob(clean);
+  var bytes = new Uint8Array(bin.length);
+  for(var i=0; i<bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+/* ---------- keyboard ---------- */
+document.addEventListener('keydown', function(e){
+  var tag = (document.activeElement && document.activeElement.tagName) || '';
+  if((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z') && !e.shiftKey){
+    if(/INPUT|TEXTAREA|SELECT/.test(tag)) return;
+    if($('#itemDlg').open || $('#settingsDlg').open || $('#authDlg').open ||
+       $('#accountDlg').open || $('#sharingDlg').open || $('#sugDetailsDlg').open) return;
+    e.preventDefault();
+    undo();
+    return;
+  }
+  if(e.key === 'n' && !/INPUT|TEXTAREA|SELECT/.test(tag) &&
+     !$('#itemDlg').open && !$('#settingsDlg').open && !$('#authDlg').open &&
+     !$('#accountDlg').open && !$('#sharingDlg').open && !$('#sugDetailsDlg').open){
+    e.preventDefault();
+    if(canEditView() || canSuggestView()){
+      if(isSidebarCollapsed()) setSidebarCollapsed(false);
+      $('#title').focus();
+    }
+  }
+});
+
+window.addEventListener('focus', function(){
+  if(currentUid){
+    if(!viewingUid) refreshOwnerPanels();
+    refreshEditTargets();
+  }
+});
+
+/* ---------- invite link on load ---------- */
+(function(){
+  var m = location.hash.match(/#join=(.+)$/);
+  if(m){
+    pendingJoinCode = decodeURIComponent(m[1]);
+    history.replaceState(null, '', location.pathname + location.search);
+    setTimeout(function(){
+      if(!auth.currentUser){
+        toast('Sign in to accept this invite');
+        openAuth();
+      }
+    }, 500);
+  }
+})();
+
+function tryPendingJoin(){
+  if(!pendingJoinCode) return;
+  if(!auth.currentUser) return;
+  var code = pendingJoinCode;
+  pendingJoinCode = null;
+  requestAccessFromCode(code).then(function(res){
+    if(res.error){
+      toast(res.error);
+    } else {
+      toast('Request sent — check Share to view');
+      renderViewPicker();
+    }
+  });
+}
+
+/* ---------- boot ---------- */
+buildForm();
+applySidebarState();
+
+function loadAnonymous(){
+  try { return sanitizeState(JSON.parse(store.getItem(KEY))) || defaultState(); }
+  catch(e){ return defaultState(); }
+}
+
+onAuthStateChanged(auth, async function(user){
+  clearTimeout(ownSaveTimer);
+  clearTimeout(peerSaveTimer);
+  cloudReady = false;
+  cacheOk = true;
+  ownSnapshot = '';
+  currentUid = user ? user.uid : null;
+  viewingUid = null;
+  viewingMeta = null;
+  viewingState = null;
+  state = ownState = null;
+  clearUndo();
+  sugCache.clear();
+  editTargets = [];
+  $('#suggestionsCard').style.display = 'none';
+  $('#requestsCard').style.display = 'none';
+
+  if(user){
+    var cached = store.getItem(dataKey()) ? loadLocal() : null;
+    try {
+      const snap = await getDoc(doc(db, 'users', user.uid));
+      if(currentUid !== user.uid) return;
+      const remote = snap.exists() ? sanitizeState(snap.data().state) : null;
+      if(remote) ownState = cached ? mergeStates(remote, cached, true) : remote;
+      else ownState = cached || loadAnonymous();
+      cloudReady = true;
+    } catch(e){
+      console.error('cloud load failed', e);
+      if(currentUid !== user.uid) return;
+      cacheOk = !!cached;
+      ownState = cached || loadAnonymous();
+      toast('Could not reach the cloud. Reload to retry.');
+    }
+    registerDirectory();
+  } else {
+    ownState = loadLocal();
+  }
+
+  state = ownState;
+  renderViewPicker();
+  syncSpaceSelect();
+  updateAccountButton();
+  render();
+  if(user){
+    refreshOwnerPanels();
+    refreshEditTargets();
+    tryPendingJoin();
+  }
+});
+
+window.addEventListener('online', saveState);
+
+})();
+</script>
+</body>
+</html>
