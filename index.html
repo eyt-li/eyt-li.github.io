@@ -196,28 +196,12 @@
       overflow:hidden;
       border-bottom:1px solid var(--border);
     }
-    .browser-preview {
-      width:68%;
-      height:58%;
-      overflow:hidden;
-      border:2px solid rgba(255,255,255,.35);
-      border-radius:8px;
-      background:rgba(255,255,255,.08);
-      box-shadow:10px 10px 0 rgba(0,0,0,.25);
-      transform:perspective(500px) rotateY(-4deg);
-      transition:.4s;
+    .website-thumb .emoji-icon {
+      font-size:5rem;
+      filter:drop-shadow(0 8px 20px rgba(0,0,0,.5));
+      transition:transform .4s;
     }
-    .website-card:hover .browser-preview { transform:perspective(500px) rotateY(0) scale(1.04); }
-    .browser-bar { height:16px; border-bottom:1px solid rgba(255,255,255,.14); background:rgba(0,0,0,.18); }
-    .browser-body {
-      display:grid;
-      grid-template-columns:35% 1fr;
-      gap:12px;
-      height:calc(100% - 16px);
-      padding:16px;
-    }
-    .browser-copy { height:8px; border-radius:8px; background:rgba(255,255,255,.48); }
-    .browser-image { border-radius:6px; background:linear-gradient(135deg,var(--neon-cyan),var(--neon-purple)); opacity:.8; }
+    .website-card:hover .emoji-icon { transform:scale(1.15) rotate(-5deg); }
     .website-info { display:flex; flex:1; flex-direction:column; gap:10px; padding:22px 20px; }
     .website-info h3 { color:#fff; font-size:1.3rem; font-weight:700; }
     .website-tags { display:flex; gap:8px; flex-wrap:wrap; }
@@ -343,40 +327,6 @@
       color:var(--neon-pink);
       cursor:pointer;
     }
-    .password-overlay {
-      position:fixed;
-      inset:0;
-      z-index:20000;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      background:rgba(0,0,0,.85);
-      backdrop-filter:blur(8px);
-      opacity:0;
-      pointer-events:none;
-    }
-    .password-overlay.active { opacity:1; pointer-events:auto; }
-    .password-box {
-      width:90%;
-      max-width:360px;
-      padding:28px;
-      border:1px solid var(--border);
-      border-radius:20px;
-      background:var(--surface);
-      text-align:center;
-    }
-    .password-box input {
-      width:100%;
-      margin:16px 0;
-      padding:12px;
-      border:1px solid var(--border);
-      border-radius:12px;
-      background:var(--card-bg);
-      color:var(--text);
-    }
-    .password-box button { margin:0 6px; padding:10px 24px; border-radius:50px; cursor:pointer; }
-    .confirm-btn { border:none; background:var(--neon-purple); color:#fff; }
-    .cancel-btn { border:1px solid var(--border); background:transparent; color:var(--text-muted); }
     @media(max-width:768px) {
       .container { padding:0 16px; }
       .hero { padding:50px 16px 40px; }
@@ -451,17 +401,6 @@
     </div>
   </div>
 
-  <div class="password-overlay" id="passwordOverlay">
-    <div class="password-box">
-      <h4>Admin Password</h4>
-      <input type="password" id="passwordInput" placeholder="Enter password">
-      <div>
-        <button class="cancel-btn" id="cancelPasswordBtn">Cancel</button>
-        <button class="confirm-btn" id="confirmPasswordBtn">Confirm</button>
-      </div>
-    </div>
-  </div>
-
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js";
     import { getDatabase, ref, get, child, push, set, remove } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-database.js";
@@ -476,18 +415,9 @@
       appId:"1:807641306083:web:22e32748619f31aa9d46d6"
     };
     const db = getDatabase(initializeApp(firebaseConfig));
-    const ADMIN_PASSWORD = "1320";
-
-    const websites = [
-      {
-        id:1,
-        title:"AutoSched",
-        tags:["App","Scheduling","Firebase"],
-        description:"A flexible weekly scheduler with automatic planning, shared calendars, and Firebase account sync.",
-        link:"projects/AutoSched.html",
-        thumb:"linear-gradient(135deg,#10203e,#142d37)",
-        highlightTag:"App"
-      }
+    const projects = [
+      // Copy this row to add another project. Use a unique id and a file path under projects/.
+      { id:15, title:"AutoSched", emoji:"📅", thumbBg:"linear-gradient(183deg,#3216da,#fdf25a)", description:"Helps make a schedule.", tags:["Schedule","Automatic"], link:"projects/AutoSched.html", highlightTag:"Schedule" }
     ];
 
     const grid = document.getElementById("websitesGrid");
@@ -532,18 +462,12 @@
 
     async function renderWebsites() {
       grid.innerHTML = "";
-      for (const website of websites) {
+      for (const website of projects) {
         const card = document.createElement("article");
         card.className = "website-card";
         card.innerHTML = `
-          <div class="website-thumb" style="background:${website.thumb}">
-            <div class="browser-preview">
-              <div class="browser-bar"></div>
-              <div class="browser-body">
-                <div class="browser-copy"></div>
-                <div class="browser-image"></div>
-              </div>
-            </div>
+          <div class="website-thumb" style="background:${website.thumbBg}">
+            <span class="emoji-icon">${website.emoji}</span>
           </div>
           <div class="website-info">
             <h3>${website.title}</h3>
@@ -641,10 +565,7 @@
           if (commentAuthor === authorToken) {
             if (confirm("Delete your comment?")) deleteComment(id,button.dataset.commentId);
           } else {
-            askPassword(password => {
-              if (password === ADMIN_PASSWORD) deleteComment(id,button.dataset.commentId);
-              else if (password !== null) alert("Wrong password.");
-            });
+            alert("You can only delete your own comments.");
           }
         });
       });
@@ -655,25 +576,6 @@
       await openWebsiteModal(id);
       await renderWebsites();
     }
-
-    const passwordOverlay = document.getElementById("passwordOverlay");
-    const passwordInput = document.getElementById("passwordInput");
-    let passwordCallback = null;
-    function askPassword(callback) {
-      passwordCallback = callback;
-      passwordInput.value = "";
-      passwordOverlay.classList.add("active");
-      passwordInput.focus();
-    }
-    function hidePassword() {
-      passwordOverlay.classList.remove("active");
-      passwordCallback = null;
-    }
-    document.getElementById("confirmPasswordBtn").addEventListener("click", () => {
-      if (passwordCallback) passwordCallback(passwordInput.value.trim());
-      hidePassword();
-    });
-    document.getElementById("cancelPasswordBtn").addEventListener("click", hidePassword);
 
     document.getElementById("year").textContent = new Date().getFullYear();
     await renderWebsites();
