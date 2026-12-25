@@ -182,6 +182,7 @@
       cursor:pointer;
       transition:.4s cubic-bezier(.25,.8,.25,1.2);
     }
+    .website-card:focus-visible { outline:2px solid var(--neon-cyan); outline-offset:4px; }
     .website-card:hover {
       transform:translateY(-10px);
       border-color:rgba(255,255,255,.25);
@@ -284,6 +285,7 @@
     }
     .modal h2 { margin-right:30px; margin-bottom:8px; }
     .website-description { margin-bottom:16px; color:var(--text-muted); }
+    .feedback-message { min-height:1.5em; margin:8px 0; color:var(--neon-pink); font-size:.9rem; }
     .rating-display { margin-bottom:16px; font-size:.9rem; }
     .stars { display:flex; gap:6px; margin:8px 0 20px; }
     .star { color:#444; font-size:2rem; cursor:pointer; transition:.1s; }
@@ -427,18 +429,14 @@
     const websiteRef = (id,path) => ref(db, `websites/${id}/${path}`);
 
     async function fetchRatings(id) {
-      try {
-        const snap = await get(child(ref(db), `websites/${id}/ratings`));
-        return snap.exists() ? Object.values(snap.val()) : [];
-      } catch { return []; }
+      const snap = await get(child(ref(db), `websites/${id}/ratings`));
+      return snap.exists() ? Object.values(snap.val()) : [];
     }
 
     async function fetchComments(id) {
-      try {
-        const snap = await get(child(ref(db), `websites/${id}/comments`));
-        if (!snap.exists()) return [];
-        return Object.entries(snap.val()).map(([key,val]) => ({ id:key,...val }));
-      } catch { return []; }
+      const snap = await get(child(ref(db), `websites/${id}/comments`));
+      if (!snap.exists()) return [];
+      return Object.entries(snap.val()).map(([key,val]) => ({ id:key,...val }));
     }
 
     function average(values) {
@@ -468,6 +466,9 @@
       for (const website of projects) {
         const card = document.createElement("article");
         card.className = "website-card";
+        card.tabIndex = 0;
+        card.setAttribute("role", "button");
+        card.setAttribute("aria-label", `Rate or comment on ${website.title}`);
         card.innerHTML = `
           <div class="website-thumb" style="background:${website.thumbBg}">
             <span class="emoji-icon">${website.emoji}</span>
@@ -486,11 +487,22 @@
         card.addEventListener("click", event => {
           if (!event.target.closest(".visit-btn")) openWebsiteModal(website.id);
         });
+        card.addEventListener("keydown", event => {
+          if ((event.key === "Enter" || event.key === " ") && event.target === card) {
+            event.preventDefault();
+            openWebsiteModal(website.id);
+          }
+        });
         grid.appendChild(card);
 
-        const [ratings,comments] = await Promise.all([fetchRatings(website.id),fetchComments(website.id)]);
-        card.querySelector(`[data-rating-for="${website.id}"]`).textContent =
-          `⭐ ${average(ratings)} (${comments.length})`;
+        try {
+          const [ratings,comments] = await Promise.all([fetchRatings(website.id),fetchComments(website.id)]);
+          card.querySelector(`[data-rating-for="${website.id}"]`).textContent =
+            `⭐ ${average(ratings)} (${comments.length})`;
+        } catch (error) {
+          console.error("Could not load feedback for " + website.title, error);
+          card.querySelector(`[data-rating-for="${website.id}"]`).textContent = "Feedback unavailable";
+        }
       }
     }
 
@@ -502,14 +514,13 @@
     });
 
     async function openWebsiteModal(id) {
-      const website = websites.find(item => item.id === id);
+      const website = projects.find(item => item.id === id);
       if (!website) return;
-      const [ratings,comments] = await Promise.all([fetchRatings(id),fetchComments(id)]);
       const authorToken = getAuthorToken();
       modalContent.innerHTML = `
         <h2>${website.title}</h2>
         <p class="website-description">${website.description}</p>
-        <div class="rating-display"><strong>Average Rating:</strong> ⭐ ${average(ratings)} (${ratings.length} votes)</div>
+        <div class="rating-display"><strong>Average Rating:</strong> <span id="averageRating">Loading…</span></div>
         <div>
           <p><strong>Your Rating:</strong></p>
           <div class="stars" id="starsContainer">
@@ -520,17 +531,46 @@
           <textarea id="commentText" placeholder="Write a public comment..."></textarea>
           <button id="submitCommentBtn">Post Comment</button>
         </div>
-        <div class="comments-list">
-          ${comments.length ? comments.map(comment => `
-            <div class="comment-item">
-              <div class="comment-text">${escapeHtml(comment.text)}</div>
-              <div class="comment-date">
-                ${new Date(comment.date).toLocaleString()}
-                <button class="delete-comment-btn" data-comment-id="${comment.id}" data-author="${comment.authorToken || ""}">Delete</button>
-              </div>
-            </div>`).join("") : '<p style="color:var(--text-muted)">No comments yet.</p>'}
-        </div>`;
+        <p class="feedback-message" id="feedbackMessage" role="status" aria-live="polite"></p>
+        <div class="comments-list" id="commentsList"><p style="color:var(--text-muted)">Loading comments…</p></div>`;
       modalOverlay.classList.add("active");
+
+      const showFeedbackError = message => {
+        const messageElement = document.getElementById("feedbackMessage");
+        if (messageElement) messageElement.textContent = message;
+      };
+      const [ratingsResult,commentsResult] = await Promise.allSettled([
+        fetchRatings(id),
+        fetchComments(id)
+      ]);
+      if (!modalOverlay.classList.contains("active")) return;
+      let comments = [];
+      if (ratingsResult.status === "fulfilled") {
+        document.getElementById("averageRating").textContent =
+          `⭐ ${average(ratingsResult.value)} (${ratingsResult.value.length} votes)`;
+      } else {
+        console.error("Could not load ratings for " + website.title, ratingsResult.reason);
+        document.getElementById("averageRating").textContent = "Unavailable";
+        showFeedbackError("Could not load ratings. Check your connection and Firebase database rules.");
+      }
+      if (commentsResult.status === "fulfilled") {
+        comments = commentsResult.value;
+        document.getElementById("commentsList").innerHTML = comments.length
+          ? comments.map(comment => `
+              <div class="comment-item">
+                <div class="comment-text">${escapeHtml(comment.text)}</div>
+                <div class="comment-date">
+                  ${new Date(comment.date).toLocaleString()}
+                  <button class="delete-comment-btn" data-comment-id="${escapeHtml(comment.id)}" data-author="${escapeHtml(comment.authorToken || "")}">Delete</button>
+                </div>
+              </div>`).join("")
+          : '<p style="color:var(--text-muted)">No comments yet.</p>';
+      } else {
+        console.error("Could not load comments for " + website.title, commentsResult.reason);
+        document.getElementById("commentsList").innerHTML =
+          '<p style="color:var(--text-muted)">Comments unavailable.</p>';
+        showFeedbackError("Could not load comments. Check your connection and Firebase database rules.");
+      }
 
       const stars = modalContent.querySelectorAll(".star");
       let selectedRating = 0;
@@ -541,9 +581,15 @@
         star.addEventListener("click", async () => {
           selectedRating = Number(star.dataset.value);
           highlightStars(selectedRating);
-          await set(push(websiteRef(id,"ratings")),selectedRating);
-          await openWebsiteModal(id);
-          await renderWebsites();
+          star.setAttribute("aria-pressed", "true");
+          try {
+            await set(push(websiteRef(id,"ratings")),selectedRating);
+            await openWebsiteModal(id);
+            await renderWebsites();
+          } catch (error) {
+            console.error("Could not save rating for " + website.title, error);
+            showFeedbackError("Could not save your rating. Check your connection and Firebase database rules.");
+          }
         });
         star.addEventListener("mouseenter", () => highlightStars(Number(star.dataset.value)));
         star.addEventListener("mouseleave", () => highlightStars(selectedRating));
@@ -552,13 +598,21 @@
       document.getElementById("submitCommentBtn").addEventListener("click", async () => {
         const text = document.getElementById("commentText").value.trim();
         if (!text) return;
-        await set(push(websiteRef(id,"comments")),{
-          text,
-          date:Date.now(),
-          authorToken
-        });
-        await openWebsiteModal(id);
-        await renderWebsites();
+        const submitButton = document.getElementById("submitCommentBtn");
+        submitButton.disabled = true;
+        try {
+          await set(push(websiteRef(id,"comments")),{
+            text,
+            date:Date.now(),
+            authorToken
+          });
+          await openWebsiteModal(id);
+          await renderWebsites();
+        } catch (error) {
+          console.error("Could not post comment for " + website.title, error);
+          showFeedbackError("Could not post your comment. Check your connection and Firebase database rules.");
+          submitButton.disabled = false;
+        }
       });
 
       modalContent.querySelectorAll(".delete-comment-btn").forEach(button => {
