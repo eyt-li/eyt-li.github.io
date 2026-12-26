@@ -310,6 +310,49 @@ const until=k=>{const t=new Date();t.setHours(0,0,0,0);const g=fk(k);g.setHours(
 const ldate=d=>d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2400)}
 
+/* ============ ALERTS ============ */
+let audioCtx=null;
+
+function unlockAudio(){
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+  }catch{}
+}
+
+function playBeep(){
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    const now=audioCtx.currentTime;
+    for(let i=0;i<3;i++){
+      const o=audioCtx.createOscillator();
+      const g=audioCtx.createGain();
+      o.connect(g); g.connect(audioCtx.destination);
+      o.type='sine';
+      o.frequency.value=880;
+      const t0=now+i*0.35;
+      g.gain.setValueAtTime(0.0001,t0);
+      g.gain.exponentialRampToValueAtTime(0.35,t0+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+0.3);
+      o.start(t0);
+      o.stop(t0+0.35);
+    }
+  }catch(e){console.warn('beep failed',e)}
+}
+
+function notifyTimer(title){
+  if(!('Notification' in window)) return;
+  if(Notification.permission!=='granted') return;
+  try{
+    new Notification('TimeBank — timer done',{
+      body:title||'Your focus session ended',
+      tag:'timebank-timer',
+      requireInteraction:true,
+    });
+  }catch{}
+}
+
 /* ============ CONSTANTS ============ */
 const KEY='timebank.v1';
 const CATS=[
@@ -784,6 +827,10 @@ function startTimer({mode,title,categoryId,blockId=null,targetSec=0}){
     targetSec:mode==='countdown'?(targetSec||state.settings.focusMin*60):0,
     accumulatedMs:0,runningSince:Date.now()};
   save();
+  unlockAudio();
+  if(mode==='countdown'&&'Notification' in window&&Notification.permission==='default'){
+    Notification.requestPermission().catch(()=>{});
+  }
 }
 function pauseTimer(){
   const t=state.timer;
@@ -824,7 +871,9 @@ function tick(){
   const rf=$('#ringFill'); if(rf)rf.setAttribute('stroke-dashoffset',282.74*(1-prog));
   if(isCd&&el>=t.targetSec&&t.runningSince){
     pauseTimer();
-    toast("Time's up!");
+    playBeep();
+    notifyTimer(t.title||'Focus session');
+    toast("⏰ Time's up!");
     renderTimer();
   }
 }
