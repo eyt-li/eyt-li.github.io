@@ -74,6 +74,7 @@
     color: rgb(var(--muted)); transition: transform 0.1s;
   }
   .icon-btn:active { transform: scale(0.95); }
+  .icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
   .icon-btn svg { width: 20px; height: 20px; }
   .sun-icon { display: none; }
   .dark .sun-icon { display: block; }
@@ -133,9 +134,7 @@
 
   .today-head { margin-bottom: 20px; }
   .today-head h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 4px; }
-  .date-nav {
-    display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
-  }
+  .date-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
   .date-nav-btn {
     width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
     background: rgb(var(--surface2)); color: rgb(var(--muted)); flex-shrink: 0;
@@ -143,17 +142,14 @@
   }
   .date-nav-btn:hover { background: rgb(var(--accent-soft)); color: rgb(var(--accent)); }
   .date-nav-btn svg { width: 18px; height: 18px; }
-  .date-display-wrap {
-    flex: 1; position: relative; min-width: 0;
-  }
+  .date-display-wrap { flex: 1; position: relative; min-width: 0; }
   .date-display {
     width: 100%; text-align: center; font-size: 20px; font-weight: 700;
     letter-spacing: -0.02em; padding: 8px 10px; border-radius: 12px;
     background: rgb(var(--surface2)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .date-picker-overlay {
-    position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%;
-    cursor: pointer; border: none;
+    position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: none;
   }
   .jump-today {
     display: inline-flex; align-items: center; gap: 4px; margin: 0 auto;
@@ -196,7 +192,7 @@
   }
   .right-now::after {
     content: ''; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px;
-    border-radius: 50%; background: rgba(255,255,255,0.1);
+    border-radius: 50%; background: rgba(255,255,255,0.1); pointer-events: none;
   }
   .right-now .label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.85; }
   .right-now .title { font-size: 20px; font-weight: 700; margin: 4px 0 2px; letter-spacing: -0.01em; }
@@ -216,7 +212,7 @@
   }
   .btn-ghost svg { width: 16px; height: 16px; }
 
-  .timeline-wrap { position: relative; }
+  .timeline-wrap { position: relative; user-select: none; }
   .timeline-hours { position: absolute; left: 0; top: 0; bottom: 0; width: 46px; }
   .hour-label { position: absolute; left: 0; font-size: 11px; color: rgb(var(--muted)); transform: translateY(-50%); }
   .timeline-grid { position: absolute; left: 46px; right: 0; top: 0; bottom: 0; pointer-events: none; }
@@ -227,8 +223,10 @@
     overflow: hidden; cursor: pointer; color: white; font-size: 12px;
     transition: transform 0.1s, opacity 0.15s;
     border-left: 4px solid rgba(255,255,255,0.5); box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    user-select: none; -webkit-user-select: none;
   }
   .time-block:active { transform: scale(0.985); }
+  .time-block.dragging { transition: none; cursor: grabbing; z-index: 100; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
   .time-block .tb-title { font-weight: 600; font-size: 12px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .time-block .tb-meta { font-size: 10px; opacity: 0.9; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .time-block.done { opacity: 0.65; }
@@ -387,15 +385,15 @@
   .energy-btn .emoji { font-size: 26px; }
   .energy-btn .lbl { font-size: 11px; font-weight: 600; color: rgb(var(--muted)); }
 
-  .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgb(var(--border)); }
+  .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgb(var(--border)); gap: 12px; }
   .settings-row:last-child { border-bottom: none; }
   .settings-row .lbl { font-size: 14px; font-weight: 500; }
   .settings-row .sub { font-size: 12px; color: rgb(var(--muted)); margin-top: 2px; }
-  .palette-picker { display: flex; gap: 8px; }
+  .palette-picker { display: flex; gap: 8px; flex-shrink: 0; }
   .palette-dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform 0.1s; }
   .palette-dot:active { transform: scale(0.92); }
   .palette-dot.active { border-color: rgb(var(--text)); }
-  .toggle-switch { width: 46px; height: 26px; border-radius: 999px; background: rgb(var(--surface2)); position: relative; cursor: pointer; transition: background 0.2s; }
+  .toggle-switch { width: 46px; height: 26px; border-radius: 999px; background: rgb(var(--surface2)); position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
   .toggle-switch.on { background: rgb(var(--accent)); }
   .toggle-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: white; transition: transform 0.2s; }
   .toggle-switch.on::after { transform: translateX(20px); }
@@ -404,17 +402,30 @@
   .divider { height: 1px; background: rgb(var(--border)); margin: 16px 0; }
   .link-btn { color: rgb(var(--accent)); font-size: 13px; font-weight: 600; }
 
-  .time-input-wrap { position: relative; }
-  .time-input-wrap input[type="time"] { padding-right: 40px; }
-
   .edit-section {
-    padding: 14px; border-radius: 12px; background: rgb(var(--surface2));
-    margin-bottom: 16px;
+    padding: 14px; border-radius: 12px; background: rgb(var(--surface2)); margin-bottom: 16px;
   }
   .edit-section-title {
     font-size: 12px; font-weight: 600; color: rgb(var(--muted));
     text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 10px;
   }
+
+  .cat-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+    border-radius: 999px; font-size: 12px; font-weight: 600; color: white;
+    margin: 0 6px 6px 0; cursor: pointer;
+  }
+
+  .toast {
+    position: fixed; bottom: 120px; left: 50%; transform: translateX(-50%);
+    background: rgb(var(--text)); color: rgb(var(--bg)); padding: 12px 20px;
+    border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 200;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2); animation: slideUp 0.2s ease-out;
+    max-width: 90vw; text-align: center;
+  }
+  @media (min-width: 768px) { .toast { bottom: 32px; } }
+
+  .drag-ghost { opacity: 0.5; }
 </style>
 </head>
 <body>
@@ -666,10 +677,144 @@
         <div><div class="lbl">Break length</div><div class="sub">Minutes per break</div></div>
         <input type="number" id="setBreak" min="1" max="30" step="1" style="width:80px;padding:8px;border-radius:8px;background:rgb(var(--surface2));border:1px solid rgb(var(--border));text-align:center;" />
       </div>
+      <div class="settings-row">
+        <div><div class="lbl">Reminders</div><div class="sub">Notify when a block is about to start (works while app is open)</div></div>
+        <div class="toggle-switch" id="setReminders"></div>
+      </div>
+      <div class="settings-row">
+        <div><div class="lbl">Reminder lead time</div><div class="sub">Minutes before a block starts</div></div>
+        <input type="number" id="setLead" min="0" max="30" step="1" style="width:80px;padding:8px;border-radius:8px;background:rgb(var(--surface2));border:1px solid rgb(var(--border));text-align:center;" />
+      </div>
+
+      <div class="divider"></div>
+      <button class="btn-secondary" id="setCategories" style="margin-bottom:8px;">✏️ Manage categories</button>
+      <button class="btn-secondary" id="setTemplates" style="margin-bottom:8px;">📋 Manage day templates</button>
+
+      <div class="divider"></div>
+      <div class="edit-section">
+        <p class="edit-section-title">Advanced</p>
+        <div class="settings-row">
+          <div><div class="lbl">Day starts at</div><div class="sub">Hour shown at top of timeline</div></div>
+          <input type="number" id="setDayStart" min="0" max="12" step="1" style="width:70px;padding:8px;border-radius:8px;background:rgb(var(--surface));border:1px solid rgb(var(--border));text-align:center;" />
+        </div>
+        <div class="settings-row">
+          <div><div class="lbl">Day ends at</div><div class="sub">Hour shown at bottom of timeline</div></div>
+          <input type="number" id="setDayEnd" min="13" max="24" step="1" style="width:70px;padding:8px;border-radius:8px;background:rgb(var(--surface));border:1px solid rgb(var(--border));text-align:center;" />
+        </div>
+        <div class="settings-row">
+          <div><div class="lbl">Default block length</div><div class="sub">Minutes for new blocks</div></div>
+          <input type="number" id="setDefaultDuration" min="5" max="480" step="5" style="width:70px;padding:8px;border-radius:8px;background:rgb(var(--surface));border:1px solid rgb(var(--border));text-align:center;" />
+        </div>
+        <div class="settings-row">
+          <div><div class="lbl">Week starts on</div><div class="sub">Affects weekly views</div></div>
+          <select id="setWeekStart" style="width:110px;padding:8px;border-radius:8px;background:rgb(var(--surface));border:1px solid rgb(var(--border));">
+            <option value="0">Sunday</option>
+            <option value="1">Monday</option>
+          </select>
+        </div>
+      </div>
+
       <div class="divider"></div>
       <button class="btn-secondary" id="setExport" style="margin-bottom:8px;">Export data (copy JSON)</button>
       <button class="btn-secondary" id="setClearSample" style="margin-bottom:8px;">Clear sample data</button>
       <button class="btn-danger" id="setReset">Reset everything</button>
+    </div>
+  </div>
+</div>
+
+<!-- Categories manager -->
+<div class="overlay" id="overlay-categories">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>Categories</h2>
+      <button class="sheet-close" data-close="categories"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="sheet-body" id="catSheetBody"></div>
+  </div>
+</div>
+
+<!-- Category edit -->
+<div class="overlay" id="overlay-catedit">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="catEditTitle">New category</h2>
+      <button class="sheet-close" data-close="catedit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="field">
+        <label>Name</label>
+        <input type="text" id="ceName" placeholder="e.g. Music practice" maxlength="24" />
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Emoji</label>
+          <input type="text" id="ceEmoji" placeholder="✨" maxlength="4" style="text-align:center;font-size:22px;" />
+        </div>
+        <div class="field">
+          <label>Color</label>
+          <input type="color" id="ceColor" value="#7c5cff" style="height:42px;padding:4px;" />
+        </div>
+      </div>
+      <button class="btn-primary" id="ceSave">Save category</button>
+    </div>
+  </div>
+</div>
+
+<!-- Category delete reassignment -->
+<div class="overlay" id="overlay-catdelete">
+  <div class="sheet" style="max-width:440px;">
+    <div class="sheet-head">
+      <h2>Move things first</h2>
+      <button class="sheet-close" data-close="catdelete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <p id="cdMsg" style="margin:0 0 16px;font-size:14px;line-height:1.5;"></p>
+      <div class="field">
+        <label>Move them to</label>
+        <select id="cdFallback"></select>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn-secondary" id="cdCancel" style="flex:1;">Cancel</button>
+        <button class="btn-danger" id="cdConfirm" style="flex:1;">Delete & reassign</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Templates manager -->
+<div class="overlay" id="overlay-templates">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>Day templates</h2>
+      <button class="sheet-close" data-close="templates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="sheet-body" id="tplSheetBody"></div>
+  </div>
+</div>
+
+<!-- Template apply -->
+<div class="overlay" id="overlay-tplapply">
+  <div class="sheet" style="max-width:440px;">
+    <div class="sheet-head">
+      <h2>Apply template</h2>
+      <button class="sheet-close" data-close="tplapply"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <p id="tplApplyMsg" style="margin:0 0 16px;font-size:14px;line-height:1.5;"></p>
+      <div class="field">
+        <label>Apply to date</label>
+        <input type="date" id="tplApplyDate" />
+      </div>
+      <div class="field">
+        <label>Repeat weekly (optional)</label>
+        <div class="preset-row" id="tplRepeatRow">
+          <button class="preset-chip active" data-repeat="0">None</button>
+          <button class="preset-chip" data-repeat="1">Mon–Fri</button>
+          <button class="preset-chip" data-repeat="2">Every day</button>
+          <button class="preset-chip" data-repeat="3">Weekends</button>
+        </div>
+      </div>
+      <button class="btn-primary" id="tplApplyConfirm">Add blocks to schedule</button>
     </div>
   </div>
 </div>
@@ -689,13 +834,13 @@
 /* ============ CONSTANTS ============ */
 const STORAGE_KEY = 'timebank.v1';
 const CATEGORY_DEFAULTS = [
-  { id: 'school',   name: 'School',   color: '#6366f1', emoji: '🎒' },
-  { id: 'homework', name: 'Homework', color: '#8b5cf6', emoji: '✏️' },
-  { id: 'hobbies',  name: 'Hobbies',  color: '#ec4899', emoji: '🎨' },
-  { id: 'sports',   name: 'Sports',   color: '#10b981', emoji: '⚽' },
-  { id: 'chores',   name: 'Chores',   color: '#f59e0b', emoji: '🧺' },
-  { id: 'rest',     name: 'Rest',     color: '#14b8a6', emoji: '😴' },
-  { id: 'other',    name: 'Other',    color: '#64748b', emoji: '✨' },
+  { id: 'school',   name: 'School',   color: '#6366f1', emoji: '🎒', isDefault: true },
+  { id: 'homework', name: 'Homework', color: '#8b5cf6', emoji: '✏️', isDefault: true },
+  { id: 'hobbies',  name: 'Hobbies',  color: '#ec4899', emoji: '🎨', isDefault: true },
+  { id: 'sports',   name: 'Sports',   color: '#10b981', emoji: '⚽', isDefault: true },
+  { id: 'chores',   name: 'Chores',   color: '#f59e0b', emoji: '🧺', isDefault: true },
+  { id: 'rest',     name: 'Rest',     color: '#14b8a6', emoji: '😴', isDefault: true },
+  { id: 'other',    name: 'Other',    color: '#64748b', emoji: '✨', isDefault: true },
 ];
 const PLANT_STAGES = [
   { name: 'Seed',        min: 0,   emoji: '🌰' },
@@ -772,24 +917,45 @@ function daysUntil(k) {
 function longDate(d) {
   return d.toLocaleDateString(undefined, { weekday:'long', day:'numeric', month:'long' });
 }
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2400);
+}
 
 /* ============ STATE + STORAGE ============ */
 let state = null;
-let viewDate = todayKey(); // Date currently being viewed in Today tab
+let viewDate = todayKey();
 
 function normalizeState(raw) {
   if (!raw || typeof raw !== 'object') return null;
+  const cats = Array.isArray(raw.categories) && raw.categories.length
+    ? raw.categories.map(c => ({
+        id: c.id, name: c.name || 'Untitled', color: c.color || '#64748b',
+        emoji: c.emoji || '✨', isDefault: !!c.isDefault,
+      }))
+    : CATEGORY_DEFAULTS.map(c=>({...c}));
   return {
-    categories: Array.isArray(raw.categories) && raw.categories.length ? raw.categories : CATEGORY_DEFAULTS.map(c=>({...c})),
+    categories: cats,
     blocks: Array.isArray(raw.blocks) ? raw.blocks : [],
     countdowns: Array.isArray(raw.countdowns) ? raw.countdowns : [],
     sessions: Array.isArray(raw.sessions) ? raw.sessions : [],
+    templates: Array.isArray(raw.templates) ? raw.templates : [],
     completions: raw.completions && typeof raw.completions === 'object' ? raw.completions : {},
+    remindersShown: raw.remindersShown && typeof raw.remindersShown === 'object' ? raw.remindersShown : {},
     settings: {
       theme: raw.settings?.theme === 'dark' ? 'dark' : 'light',
       palette: ['violet','mint','peach','sky'].includes(raw.settings?.palette) ? raw.settings.palette : 'violet',
       focusMin: Number(raw.settings?.focusMin) || 25,
       breakMin: Number(raw.settings?.breakMin) || 5,
+      remindersEnabled: !!raw.settings?.remindersEnabled,
+      reminderLeadMin: Number.isFinite(Number(raw.settings?.reminderLeadMin)) ? Number(raw.settings.reminderLeadMin) : 5,
+      dayStartHour: clamp(Number(raw.settings?.dayStartHour) || 6, 0, 12),
+      dayEndHour: clamp(Number(raw.settings?.dayEndHour) || 24, 13, 24),
+      defaultDuration: clamp(Number(raw.settings?.defaultDuration) || 60, 5, 480),
+      weekStart: raw.settings?.weekStart === 0 ? 0 : 1,
     },
     timer: { ...IDLE_TIMER, ...(raw.timer || {}) },
   };
@@ -839,8 +1005,12 @@ function buildSeedState() {
   ];
   return {
     categories: CATEGORY_DEFAULTS.map(c => ({...c})),
-    blocks, countdowns, sessions, completions,
-    settings: { theme: 'light', palette: 'violet', focusMin: 25, breakMin: 5 },
+    blocks, countdowns, sessions, completions, templates: [], remindersShown: {},
+    settings: {
+      theme: 'light', palette: 'violet', focusMin: 25, breakMin: 5,
+      remindersEnabled: false, reminderLeadMin: 5,
+      dayStartHour: 6, dayEndHour: 24, defaultDuration: 60, weekStart: 1,
+    },
     timer: { ...IDLE_TIMER },
   };
 }
@@ -860,7 +1030,12 @@ function actualMinutesForDate(key) {
 }
 function completionKey(blockId, key) { return `${blockId}|${key}`; }
 function isDone(blockId, key) { return !!state.completions[completionKey(blockId, key)]?.done; }
-function categoryOf(id) { return state.categories.find(c => c.id === id) || { id:'other', name:'Other', color:'#64748b', emoji:'✨' }; }
+function categoryOf(id) {
+  return state.categories.find(c => c.id === id)
+    || state.categories.find(c => c.id === 'other')
+    || state.categories[0]
+    || { id:'other', name:'Other', color:'#64748b', emoji:'✨' };
+}
 
 /* ============ GAMIFICATION ============ */
 function computeXp() {
@@ -971,7 +1146,7 @@ function parseQuickAdd(input, now = new Date()) {
       start = toHHMM(Math.min(Math.ceil((mins + 15) / 30) * 30, 23*60 + 30));
     } else start = '09:00';
   }
-  if (durationMin === null) durationMin = 60;
+  if (durationMin === null) durationMin = state.settings?.defaultDuration || 60;
   return { title, dateKey: dateKey(date), start, durationMin: clamp(durationMin, 5, 12*60), categoryId: categoryId || 'other' };
 }
 function describeParsed(p) {
@@ -990,6 +1165,13 @@ function goPrevDay() { viewDate = keyAddDays(viewDate, -1); renderToday(); }
 function goNextDay() { viewDate = keyAddDays(viewDate, 1); renderToday(); }
 function goToday() { viewDate = todayKey(); renderToday(); }
 
+/* ============ RENDER ALL ============ */
+function renderAll() {
+  renderToday();
+  renderTimer();
+  renderRecap();
+}
+
 /* ============ RENDER: TODAY TAB ============ */
 function renderToday() {
   const tk = viewDate;
@@ -1000,6 +1182,7 @@ function renderToday() {
   const xp = computeXp();
   const stageIdx = plantStageIndex(xp);
   const dateObj = fromKey(tk);
+  const overdue = isToday ? todayBlocks.filter(b => !isDone(b.id, tk) && minutesOfDay(b.start) + b.durationMin <= (new Date().getHours()*60 + new Date().getMinutes())) : [];
 
   const html = `
     <div class="today-head">
@@ -1025,9 +1208,9 @@ function renderToday() {
 
     <div class="grid-2">
       <div>
-        ${renderRightNowCard(todayBlocks, tk)}
+        ${renderRightNowCard(todayBlocks, tk, overdue)}
         <div class="card" style="margin-top:16px;">
-          <p class="card-title">${isToday ? "Today's timeline" : "Timeline"}${todayBlocks.length ? ' · tap empty time to add' : ''}</p>
+          <p class="card-title">${isToday ? "Today's timeline" : "Timeline"}${todayBlocks.length ? ' · drag a block to reschedule · tap empty time to add' : ''}</p>
           ${renderTimeline(todayBlocks, tk)}
         </div>
       </div>
@@ -1040,28 +1223,29 @@ function renderToday() {
           <p class="card-title">Quick actions</p>
           <button class="btn-secondary" id="quickFocus" style="margin-bottom:8px;">⏱️ Start focus timer</button>
           <button class="btn-secondary" id="logPastQuick" style="margin-bottom:8px;">+ Deposit past activity</button>
-          <button class="btn-secondary" id="todayAddBlock">+ Add scheduled block</button>
+          <button class="btn-secondary" id="todayAddBlock" style="margin-bottom:8px;">+ Add scheduled block</button>
+          ${todayBlocks.length ? `<button class="btn-secondary" id="saveDayTemplate" style="margin-bottom:8px;">📋 Save day as template</button>` : ''}
+          ${overdue.length ? `<button class="btn-secondary" id="rescheduleOverdue" style="margin-bottom:8px;">↪ Reschedule ${overdue.length} overdue block${overdue.length===1?'':'s'}</button>` : ''}
         </div>
       </aside>
     </div>
   `;
   $('#tab-today').innerHTML = html;
 
-  // Bind date navigation (direct binding since elements are recreated)
   $('#datePrev')?.addEventListener('click', goPrevDay);
   $('#dateNext')?.addEventListener('click', goNextDay);
   $('#jumpToday')?.addEventListener('click', goToday);
   $('#datePicker')?.addEventListener('change', (e) => {
     if (e.target.value) { viewDate = e.target.value; renderToday(); }
   });
-  // Whole-tab click handler for everything else (delegation)
+
   if (!$('#tab-today')._bound) {
     $('#tab-today').addEventListener('click', onTodayClick);
     $('#tab-today')._bound = true;
   }
 }
 
-function renderRightNowCard(todayBlocks, tk) {
+function renderRightNowCard(todayBlocks, tk, overdue) {
   const isToday = tk === todayKey();
 
   if (!isToday) {
@@ -1128,6 +1312,8 @@ function renderRightNowCard(todayBlocks, tk) {
     </div>`;
 }
 
+const HOUR_PX = 44;
+
 function renderTimeline(blocks, tk) {
   if (!blocks.length) {
     return `
@@ -1139,8 +1325,8 @@ function renderTimeline(blocks, tk) {
       </div>`;
   }
 
-  const START_HOUR = 6, END_HOUR = 24;
-  const HOUR_PX = 44;
+  const START_HOUR = state.settings.dayStartHour;
+  const END_HOUR = state.settings.dayEndHour;
   const totalH = (END_HOUR - START_HOUR) * HOUR_PX;
   const now = new Date();
   const nowMin = now.getHours()*60 + now.getMinutes();
@@ -1193,7 +1379,7 @@ function renderTimeline(blocks, tk) {
     <div class="timeline-wrap" style="height:${totalH}px;" data-timeline>
       <div class="timeline-hours">${hourHtml}</div>
       <div class="timeline-grid">${gridHtml}</div>
-      <div class="timeline-blocks">${blockHtml}${nowHtml}</div>
+      <div class="timeline-blocks" data-timeline-blocks>${blockHtml}${nowHtml}</div>
     </div>`;
 }
 
@@ -1215,6 +1401,171 @@ function renderCountdownStrip() {
   }
   html += `<button class="countdown-add" id="cdAdd"><span>+</span> Add</button></div>`;
   return html;
+}
+
+/* ============ TODAY TAB CLICK DELEGATION ============ */
+let suppressTimelineClick = false;
+
+function onTodayClick(e) {
+  if (suppressTimelineClick) return;
+
+  const blockEl = e.target.closest('.time-block');
+  if (blockEl) {
+    openBlockSheet(blockEl.dataset.block, viewDate);
+    return;
+  }
+
+  const rnTimer = e.target.closest('[data-rn-timer]');
+  if (rnTimer) {
+    const b = state.blocks.find(x => x.id === rnTimer.dataset.rnTimer);
+    if (b) {
+      const cat = categoryOf(b.categoryId);
+      startTimer({
+        mode: 'countdown', title: b.title, categoryId: b.categoryId,
+        blockId: b.id, targetSec: b.durationMin * 60,
+      });
+      switchTab('timer');
+      renderTimer();
+      toast(`Timer started: ${cat.emoji} ${b.title}`);
+    }
+    return;
+  }
+
+  const rnOpen = e.target.closest('[data-rn-open]');
+  if (rnOpen) { openBlockSheet(rnOpen.dataset.rnOpen, viewDate); return; }
+
+  if (e.target.closest('#rnFocus') || e.target.closest('#quickFocus')) {
+    startTimer({
+      mode: 'countdown', title: 'Focus session', categoryId: 'other',
+      targetSec: state.settings.focusMin * 60,
+    });
+    switchTab('timer');
+    renderTimer();
+    return;
+  }
+
+  if (e.target.closest('#rnAdd') || e.target.closest('#todayAddBlock') || e.target.closest('#timelineAdd')) {
+    openQuickAdd({ prefillDate: viewDate });
+    return;
+  }
+
+  if (e.target.closest('#emptyTimeline')) {
+    openQuickAdd({ prefillDate: viewDate });
+    return;
+  }
+
+  if (e.target.closest('#logPastQuick')) {
+    openLogPast();
+    return;
+  }
+
+  if (e.target.closest('#saveDayTemplate')) {
+    promptSaveDayTemplate();
+    return;
+  }
+
+  if (e.target.closest('#rescheduleOverdue')) {
+    rescheduleOverdue();
+    return;
+  }
+
+  const cdChip = e.target.closest('[data-cd]');
+  if (cdChip) { openCountdownSheet(cdChip.dataset.cd); return; }
+  if (e.target.closest('#cdAdd')) { openCountdownSheet(null); return; }
+
+  const tl = e.target.closest('[data-timeline-blocks]');
+  if (tl && !e.target.closest('.time-block')) {
+    // Empty space clicked - prefill time
+    const rect = tl.getBoundingClientRect();
+    const y = e.clientY - rect.top;
+    const minsFromStart = (y / HOUR_PX) * 60;
+    const absMin = state.settings.dayStartHour * 60 + Math.round(minsFromStart / 15) * 15;
+    const start = toHHMM(clamp(absMin, 0, 23*60 + 45));
+    openQuickAdd({ prefillDate: viewDate, prefillStart: start });
+    return;
+  }
+}
+
+/* ============ TIMELINE DRAG (desktop) ============ */
+function bindTimelineDrag() {
+  const root = $('#tab-today');
+  if (!root || root._dragBound) return;
+  root._dragBound = true;
+
+  root.addEventListener('pointerdown', (e) => {
+    const blockEl = e.target.closest('.time-block');
+    if (!blockEl) return;
+    if (e.pointerType !== 'mouse') return;
+
+    const blockId = blockEl.dataset.block;
+    const block = state.blocks.find(b => b.id === blockId);
+    if (!block) return;
+    if (block.repeatDays && block.repeatDays.length) {
+      // Allow drag only for non-recurring (would be ambiguous)
+      // Still allow but we'd need to detach. Skip for now.
+    }
+
+    e.preventDefault();
+    const startY = e.clientY;
+    const origTop = parseFloat(blockEl.style.top) || 0;
+    let dragging = false;
+    let lastTop = origTop;
+
+    blockEl.classList.add('dragging');
+
+    const onMove = (ev) => {
+      const dy = ev.clientY - startY;
+      if (!dragging && Math.abs(dy) > 6) dragging = true;
+      if (dragging) {
+        lastTop = Math.max(0, origTop + dy);
+        blockEl.style.top = lastTop + 'px';
+      }
+    };
+
+    const onUp = (ev) => {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+      blockEl.classList.remove('dragging');
+
+      if (dragging) {
+        suppressTimelineClick = true;
+        setTimeout(() => { suppressTimelineClick = false; }, 80);
+
+        const dyMin = ((lastTop - origTop) / HOUR_PX) * 60;
+        const snapped = Math.round(dyMin / 15) * 15;
+        if (snapped !== 0) {
+          const oldStart = minutesOfDay(block.start);
+          const newStart = clamp(oldStart + snapped, state.settings.dayStartHour * 60, state.settings.dayEndHour * 60 - block.durationMin);
+          block.start = toHHMM(newStart);
+          // If recurring, detach to just this day so the change is visible
+          if (block.repeatDays && block.repeatDays.length) {
+            const idx = state.blocks.indexOf(block);
+            const detached = { ...block, id: uid(), repeatDays: [], date: viewDate, sample: false };
+            state.blocks.push(detached);
+            // Update the recurring block's repeat days to exclude this day
+            block.repeatDays = block.repeatDays.filter(d => d !== weekdayOf(viewDate));
+            if (!block.repeatDays.length) block.repeatDays = [];
+            // If we emptied repeatDays, keep it as a one-off for original date
+            toast('Moved just this day (kept the weekly routine)');
+          } else {
+            toast(`Moved to ${formatTime12(block.start)}`);
+          }
+          save();
+          renderToday();
+          bindTimelineDrag();
+        } else {
+          renderToday();
+          bindTimelineDrag();
+        }
+      } else {
+        // Click → sheet
+        openBlockSheet(blockId, viewDate);
+      }
+    };
+
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+  });
 }
 
 /* ============ RENDER: TIMER TAB ============ */
@@ -1351,6 +1702,7 @@ function bindTimerEvents() {
     btn.addEventListener('click', () => {
       if (state.timer.active) return;
       state.timer.mode = btn.dataset.mode;
+      if (state.timer.mode === 'countdown' && !state.timer.targetSec) state.timer.targetSec = state.settings.focusMin * 60;
       save();
       renderTimer();
     });
@@ -1378,9 +1730,10 @@ function bindTimerEvents() {
     if (sessionId) openEnergySheet(sessionId);
   });
   $('#timerCancel', root)?.addEventListener('click', () => {
-    if (!confirm('Cancel this session without saving?')) return;
-    cancelTimer();
-    renderTimer();
+    showConfirm('Cancel this session without saving?', () => {
+      cancelTimer();
+      renderTimer();
+    });
   });
   $('#timerTitleInput', root)?.addEventListener('input', e => {
     if (state.timer.active) return;
@@ -1478,6 +1831,7 @@ function startTimerLoop() {
 function stopTimerLoop() {
   if (timerLoopId) { clearInterval(timerLoopId); timerLoopId = null; }
 }
+let timerCompletedNotified = false;
 function updateTimerDisplay() {
   const t = state.timer;
   if (!t.active) return;
@@ -1490,9 +1844,17 @@ function updateTimerDisplay() {
   if (fill && isCountdown) {
     const progress = t.targetSec > 0 ? clamp(elapsedSec / t.targetSec, 0, 1) : 0;
     fill.setAttribute('stroke-dashoffset', String(282.74 * (1 - progress)));
-    if (displaySec <= 0) fill.style.stroke = '#10b981';
+    if (displaySec <= 0) {
+      fill.style.stroke = '#10b981';
+      if (!timerCompletedNotified) {
+        timerCompletedNotified = true;
+        beep();
+        notify('Focus complete', `${t.title || 'Your session'} is done. Time to deposit!`);
+      }
+    }
   }
 }
+function resetTimerNotifiedFlag() { timerCompletedNotified = false; }
 
 /* ============ RENDER: RECAP TAB ============ */
 let recapPeriod = 'day';
@@ -1618,8 +1980,8 @@ function computeEnergyInsight(days) {
 }
 
 /* ============ SHEETS ============ */
-function openSheet(id) { $(`#overlay-${id}`).classList.add('open'); }
-function closeSheet(id) { $(`#overlay-${id}`).classList.remove('open'); }
+function openSheet(id) { const el = $(`#overlay-${id}`); if (el) el.classList.add('open'); }
+function closeSheet(id) { const el = $(`#overlay-${id}`); if (el) el.classList.remove('open'); }
 function closeAllSheets() { $$('.overlay').forEach(o => o.classList.remove('open')); }
 
 function showConfirm(message, onYes) {
@@ -1645,7 +2007,7 @@ function showConfirm(message, onYes) {
   wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
 }
 
-/* ---- Quick add (with prefill support) ---- */
+/* ---- Quick add ---- */
 function openQuickAdd(opts = {}) {
   const tk = opts.prefillDate || viewDate || todayKey();
   const now = new Date();
@@ -1661,7 +2023,7 @@ function openQuickAdd(opts = {}) {
   $('#qaTitle').value = '';
   $('#qaDate').value = tk;
   $('#qaStart').value = defaultStart;
-  $('#qaDuration').value = opts.prefillDuration || 60;
+  $('#qaDuration').value = opts.prefillDuration || state.settings.defaultDuration;
   $('#qaCategory').innerHTML = state.categories.map(c => `<option value="${c.id}">${c.emoji} ${esc(c.name)}</option>`).join('');
   $('#qaPreview').innerHTML = '';
 
@@ -1705,7 +2067,56 @@ function updateQuickAddPreview() {
   $('#qaCategory').value = p.categoryId;
 }
 
-/* ---- Block detail with inline editing ---- */
+function saveQuickAdd() {
+  const title = $('#qaTitle').value.trim() || 'Untitled block';
+  const date = $('#qaDate').value || todayKey();
+  const start = $('#qaStart').value || '09:00';
+  const durationMin = clamp(parseInt($('#qaDuration').value, 10) || state.settings.defaultDuration, 5, 12*60);
+  const categoryId = $('#qaCategory').value || 'other';
+  const block = {
+    id: uid(), title, date, start, durationMin, categoryId,
+    subtasks: [], repeatDays: qaRepeatDays.length ? [...qaRepeatDays] : [],
+  };
+  state.blocks.push(block);
+  save();
+  closeSheet('quickadd');
+  renderToday();
+  toast(`Added "${title}" at ${formatTime12(start)}`);
+}
+
+/* ---- Log past ---- */
+let lpEnergy = null;
+function openLogPast() {
+  $('#lpTitle').value = '';
+  $('#lpDate').value = todayKey();
+  $('#lpDuration').value = 30;
+  $('#lpStart').value = '';
+  $('#lpCategory').innerHTML = state.categories.map(c => `<option value="${c.id}">${c.emoji} ${esc(c.name)}</option>`).join('');
+  lpEnergy = null;
+  $$('#lpEnergy .energy-btn').forEach(b => b.style.borderColor = 'transparent');
+  openSheet('logpast');
+}
+
+function saveLogPast() {
+  const title = $('#lpTitle').value.trim();
+  if (!title) { toast('Give it a title first'); return; }
+  const date = $('#lpDate').value || todayKey();
+  const minutes = Math.max(1, parseInt($('#lpDuration').value, 10) || 30);
+  const startVal = $('#lpStart').value;
+  const atMin = startVal ? minutesOfDay(startVal) : 12*60;
+  const categoryId = $('#lpCategory').value || 'other';
+  state.sessions.unshift({
+    id: uid(), title, categoryId, date, minutes,
+    energy: lpEnergy || undefined,
+    source: 'manual', atMin, createdAt: Date.now(),
+  });
+  save();
+  closeSheet('logpast');
+  renderAll();
+  toast(`Deposited ${formatDuration(minutes)} of ${title}`);
+}
+
+/* ---- Block detail ---- */
 let currentBlockId = null;
 let currentBlockDate = null;
 
@@ -1717,22 +2128,7 @@ function openBlockSheet(blockId, dateKeyStr) {
 
   const cat = categoryOf(block.categoryId);
   const done = isDone(block.id, currentBlockDate);
-  const comp = state.completions[completionKey(block.id, currentBlockDate)];
   const isRepeat = block.repeatDays && block.repeatDays.length;
-
-  const subtasksHtml = (block.subtasks || []).map(st => `
-    <div class="subtask ${st.done?'done':''}" data-subtask="${st.id}">
-      <input type="checkbox" ${st.done?'checked':''} />
-      <span>${esc(st.text)}</span>
-      <button class="subtask-del" data-subtask-del="${st.id}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
-    </div>`).join('');
-
-  const repeatChips = [0,1,2,3,4,5,6].map(day => {
-    const on = (block.repeatDays || []).includes(day);
-    return `<button class="preset-chip ${on?'active':''}" data-day="${day}">${DAY_NAMES[day]}</button>`;
-  }).join('');
 
   const body = `
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
@@ -1744,418 +2140,222 @@ function openBlockSheet(blockId, dateKeyStr) {
     </div>
 
     <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
-      ${!done ? `<button class="btn-primary" id="blockStartTimer" style="flex:1;min-width:140px;">
+      <button class="btn-primary" id="blockStartTimer" style="flex:1;min-width:140px;padding:12px;">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;vertical-align:middle;"><path d="M7 4.5v15l13-7.5z"/></svg>
         Start timer
-      </button>` : `<button class="btn-secondary" id="blockStartTimer" style="flex:1;min-width:140px;">Start again</button>`}
-      <button class="btn-secondary" id="blockToggleDone" style="flex:1;min-width:100px;">
-        ${done ? '✓ Undo done' : '✓ Mark done'}
+      </button>
+      <button class="btn-secondary" id="blockToggleDone" style="flex:1;min-width:100px;padding:12px;">
+        ${done ? '↺ Mark not done' : '✓ Mark done'}
       </button>
     </div>
 
     <div class="edit-section">
-      <p class="edit-section-title">Edit details</p>
+      <p class="edit-section-title">Details</p>
       <div class="field">
         <label>Title</label>
-        <input type="text" id="editTitle" value="${esc(block.title)}" />
+        <input type="text" id="beTitle" value="${esc(block.title)}" />
       </div>
       <div class="field-row">
         <div class="field">
-          <label>Start time</label>
-          <input type="time" id="editStart" value="${block.start}" />
+          <label>Date</label>
+          <input type="date" id="beDate" value="${block.date || currentBlockDate}" />
         </div>
         <div class="field">
+          <label>Start</label>
+          <input type="time" id="beStart" value="${block.start}" />
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
           <label>Duration (min)</label>
-          <input type="number" id="editDuration" min="5" step="5" value="${block.durationMin}" />
+          <input type="number" id="beDuration" min="5" step="5" value="${block.durationMin}" />
+        </div>
+        <div class="field">
+          <label>Category</label>
+          <select id="beCategory">
+            ${state.categories.map(c => `<option value="${c.id}" ${c.id===block.categoryId?'selected':''}>${c.emoji} ${esc(c.name)}</option>`).join('')}
+          </select>
         </div>
       </div>
       <div class="field">
-        <label>Category</label>
-        <select id="editCategory">
-          ${state.categories.map(c => `<option value="${c.id}" ${block.categoryId === c.id ? 'selected' : ''}>${c.emoji} ${esc(c.name)}</option>`).join('')}
-        </select>
+        <label>Repeat weekly</label>
+        <div class="preset-row" id="beRepeat">
+          ${[0,1,2,3,4,5,6].map(day => {
+            const on = (block.repeatDays || []).includes(day);
+            return `<button class="preset-chip ${on?'active':''}" data-day="${day}">${DAY_NAMES[day]}</button>`;
+          }).join('')}
+        </div>
+        <p class="muted small" style="margin:8px 0 0;">Leave all off for a one-time block.</p>
       </div>
-      ${!isRepeat ? `
       <div class="field">
-        <label>Date</label>
-        <input type="date" id="editDate" value="${block.date || currentBlockDate}" />
+        <label>Note</label>
+        <textarea id="beNote" placeholder="Any details you want to remember...">${esc(block.note || '')}</textarea>
       </div>
-      ` : `
       <div class="field">
-        <label>Repeat days</label>
-        <div class="preset-row" id="editRepeat">${repeatChips}</div>
-        <p class="muted small" style="margin:8px 0 0;">Uncheck all days to make it a one-time block.</p>
+        <label>Link</label>
+        <input type="url" id="beLink" value="${esc(block.link || '')}" placeholder="https://..." />
       </div>
-      `}
     </div>
 
-    <div class="field">
-      <label>Note</label>
-      <textarea id="blockNote" placeholder="Quick note, reminder, or thought…">${esc(block.note || '')}</textarea>
-    </div>
-    <div class="field">
-      <label>Link</label>
-      <input type="url" id="blockLink" placeholder="https://…" value="${esc(block.link || '')}" />
-    </div>
-
-    <div class="field">
-      <label>Subtasks ${block.subtasks?.length ? `(${block.subtasks.filter(s=>s.done).length}/${block.subtasks.length})` : ''}</label>
-      <div id="blockSubtasks">${subtasksHtml || '<p class="muted small" style="margin:0 0 8px;">No subtasks yet.</p>'}</div>
+    <div class="edit-section">
+      <p class="edit-section-title">Subtasks</p>
+      <div id="beSubtasks">
+        ${(block.subtasks || []).map(st => `
+          <div class="subtask ${st.done?'done':''}" data-subtask="${st.id}">
+            <input type="checkbox" ${st.done?'checked':''} />
+            <span>${esc(st.text)}</span>
+            <button class="subtask-del" data-subtask-del="${st.id}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>`).join('')}
+      </div>
       <div class="subtask-add">
-        <input type="text" id="newSubtask" placeholder="Add a subtask…" />
-        <button id="addSubtaskBtn">Add</button>
+        <input type="text" id="beSubtaskInput" placeholder="Add a subtask..." />
+        <button id="beSubtaskAdd">Add</button>
       </div>
     </div>
 
-    ${comp?.energy ? `<p class="muted small" style="margin:0 0 12px;">Energy tag: ${ENERGY[comp.energy].emoji} ${ENERGY[comp.energy].label}</p>` : ''}
-
+    <button class="btn-primary" id="beSave">Save changes</button>
     <div class="divider"></div>
-    <button class="btn-danger" id="blockDelete">Delete block</button>
+    <button class="btn-danger" id="beDelete">Delete block</button>
   `;
-  $('#blockSheetTitle').textContent = block.title;
-  $('#blockSheetBody').innerHTML = body;
 
-  // Title edit
-  $('#editTitle').addEventListener('change', (e) => {
-    const v = e.target.value.trim();
-    if (v) { block.title = v; $('#blockSheetTitle').textContent = v; save(); renderToday(); }
-    else e.target.value = block.title;
-  });
-  $('#editStart').addEventListener('change', (e) => {
-    if (e.target.value) { block.start = e.target.value; save(); renderToday(); }
-  });
-  $('#editDuration').addEventListener('change', (e) => {
-    const v = clamp(parseInt(e.target.value, 10) || block.durationMin, 5, 12*60);
-    block.durationMin = v; e.target.value = v; save(); renderToday();
-  });
-  $('#editCategory').addEventListener('change', (e) => {
-    block.categoryId = e.target.value; save(); renderToday();
-  });
-  $('#editDate')?.addEventListener('change', (e) => {
-    if (e.target.value) { block.date = e.target.value; save(); renderToday(); }
-  });
-  $$('#editRepeat .preset-chip').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const day = parseInt(btn.dataset.day, 10);
-      if (!block.repeatDays) block.repeatDays = [];
-      if (block.repeatDays.includes(day)) block.repeatDays = block.repeatDays.filter(d => d !== day);
-      else block.repeatDays.push(day);
-      block.repeatDays.sort();
-      if (!block.repeatDays.length) block.repeatDays = undefined;
+  $('#blockSheetBody').innerHTML = body;
+  $('#blockSheetTitle').textContent = block.title;
+
+  // Subtasks
+  const persistSubtasks = () => {
+    const b = state.blocks.find(x => x.id === blockId);
+    if (!b) return;
+    b.subtasks = b.subtasks || [];
+    save();
+  };
+
+  $$('#beSubtasks .subtask').forEach(row => {
+    const stId = row.dataset.subtask;
+    row.querySelector('input').addEventListener('change', (e) => {
+      const b = state.blocks.find(x => x.id === blockId);
+      const st = b.subtasks.find(s => s.id === stId);
+      if (st) { st.done = e.target.checked; save(); renderToday(); }
+      row.classList.toggle('done', e.target.checked);
+    });
+    row.querySelector('[data-subtask-del]').addEventListener('click', () => {
+      const b = state.blocks.find(x => x.id === blockId);
+      b.subtasks = b.subtasks.filter(s => s.id !== stId);
       save();
-      btn.classList.toggle('active');
       renderToday();
-      // Re-render sheet to update repeat vs non-repeat fields
       openBlockSheet(blockId, currentBlockDate);
     });
   });
 
-  $('#blockToggleDone').onclick = () => {
-    state.completions[completionKey(block.id, currentBlockDate)] = {
-      ...(state.completions[completionKey(block.id, currentBlockDate)] || {}),
-      done: !done,
-    };
-    save(); closeSheet('block'); renderToday(); renderRecap();
-  };
-
-  $('#blockStartTimer').onclick = () => {
-    closeSheet('block');
-    state.timer = {
-      active: true, mode: 'countdown', title: block.title,
-      categoryId: block.categoryId, blockId: block.id,
-      dateKey: currentBlockDate, atMin: new Date().getHours()*60 + new Date().getMinutes(),
-      targetSec: block.durationMin * 60, accumulatedMs: 0, runningSince: Date.now(),
-    };
-    save(); switchTab('timer'); renderTimer();
-  };
-
-  $('#blockNote').addEventListener('change', e => { block.note = e.target.value; save(); });
-  $('#blockLink').addEventListener('change', e => { block.link = e.target.value; save(); });
-
-  $$('.subtask input[type="checkbox"]', $('#blockSubtasks')).forEach(cb => {
-    cb.addEventListener('change', () => {
-      const stId = cb.closest('.subtask').dataset.subtask;
-      const st = block.subtasks.find(s => s.id === stId);
-      if (st) { st.done = cb.checked; save(); }
-    });
+  $('#beSubtaskAdd').addEventListener('click', () => {
+    const inp = $('#beSubtaskInput');
+    const val = inp.value.trim();
+    if (!val) return;
+    const b = state.blocks.find(x => x.id === blockId);
+    b.subtasks = b.subtasks || [];
+    b.subtasks.push({ id: uid(), text: val, done: false });
+    save();
+    renderToday();
+    inp.value = '';
+    openBlockSheet(blockId, currentBlockDate);
   });
-  $$('[data-subtask-del]', $('#blockSubtasks')).forEach(btn => {
+  $('#beSubtaskInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); $('#beSubtaskAdd').click(); }
+  });
+
+  // Repeat chips
+  $$('#beRepeat .preset-chip').forEach(btn => {
     btn.addEventListener('click', () => {
-      block.subtasks = block.subtasks.filter(s => s.id !== btn.dataset.subtaskDel);
-      save(); openBlockSheet(blockId, currentBlockDate);
+      const day = parseInt(btn.dataset.day, 10);
+      const b = state.blocks.find(x => x.id === blockId);
+      b.repeatDays = b.repeatDays || [];
+      if (b.repeatDays.includes(day)) b.repeatDays = b.repeatDays.filter(d => d !== day);
+      else b.repeatDays.push(day);
+      b.repeatDays.sort();
+      btn.classList.toggle('active');
+      save();
     });
   });
-  $('#addSubtaskBtn').onclick = () => {
-    const inp = $('#newSubtask');
-    const txt = inp.value.trim();
-    if (!txt) return;
-    if (!block.subtasks) block.subtasks = [];
-    block.subtasks.push({ id: uid(), text: txt, done: false });
-    save(); inp.value = ''; openBlockSheet(blockId, currentBlockDate);
-  };
 
-  $('#blockDelete').onclick = () => {
-    showConfirm('Delete this block? This cannot be undone.', () => {
-      state.blocks = state.blocks.filter(b => b.id !== blockId);
-      const c = {};
-      Object.entries(state.completions).forEach(([k,v]) => { if (!k.startsWith(`${blockId}|`)) c[k] = v; });
-      state.completions = c;
-      save(); closeSheet('block'); renderToday(); renderRecap();
+  // Save
+  $('#beSave').addEventListener('click', () => {
+    const b = state.blocks.find(x => x.id === blockId);
+    if (!b) return;
+    b.title = $('#beTitle').value.trim() || 'Untitled block';
+    b.date = $('#beDate').value || currentBlockDate;
+    b.start = $('#beStart').value || '09:00';
+    b.durationMin = clamp(parseInt($('#beDuration').value, 10) || 60, 5, 12*60);
+    b.categoryId = $('#beCategory').value || 'other';
+    b.note = $('#beNote').value.trim() || undefined;
+    b.link = $('#beLink').value.trim() || undefined;
+    save();
+    closeSheet('block');
+    renderToday();
+    toast('Saved');
+  });
+
+  // Start timer
+  $('#blockStartTimer').addEventListener('click', () => {
+    const b = state.blocks.find(x => x.id === blockId);
+    if (!b) return;
+    startTimer({
+      mode: 'countdown', title: b.title, categoryId: b.categoryId,
+      blockId: b.id, targetSec: b.durationMin * 60,
     });
-  };
+    closeSheet('block');
+    switchTab('timer');
+    renderTimer();
+    toast(`Timer started: ${b.title}`);
+  });
+
+  // Toggle done
+  $('#blockToggleDone').addEventListener('click', () => {
+    const k = completionKey(blockId, currentBlockDate);
+    const cur = state.completions[k] || {};
+    state.completions[k] = { ...cur, done: !cur.done, minutes: cur.minutes || block.durationMin };
+    save();
+    closeSheet('block');
+    renderToday();
+    renderRecap();
+  });
+
+  // Delete
+  $('#beDelete').addEventListener('click', () => {
+    showConfirm('Delete this block?', () => {
+      state.blocks = state.blocks.filter(b => b.id !== blockId);
+      // Also clear completions for this block
+      Object.keys(state.completions).forEach(k => {
+        if (k.startsWith(blockId + '|')) delete state.completions[k];
+      });
+      save();
+      closeSheet('block');
+      renderToday();
+      renderRecap();
+      toast('Block deleted');
+    });
+  });
 
   openSheet('block');
 }
 
-/* ---- Countdown ---- */
+/* ---- Countdowns ---- */
 let currentCountdownId = null;
-
 function openCountdownSheet(id) {
-  currentCountdownId = id || null;
-  const existing = id ? state.countdowns.find(c => c.id === id) : null;
-  $('#cdSheetTitle').textContent = existing ? 'Edit countdown' : 'New countdown';
-  $('#cdTitle').value = existing?.title || '';
-  $('#cdDate').value = existing?.date || keyAddDays(todayKey(), 7);
-  $('#cdColor').value = existing?.color || '#8b5cf6';
-  $('#cdDeleteWrap').style.display = existing ? 'block' : 'none';
+  currentCountdownId = id;
+  const c = id ? state.countdowns.find(x => x.id === id) : null;
+  $('#cdSheetTitle').textContent = c ? 'Edit countdown' : 'New countdown';
+  $('#cdTitle').value = c?.title || '';
+  $('#cdDate').value = c?.date || keyAddDays(todayKey(), 7);
+  $('#cdColor').value = c?.color || '#8b5cf6';
+  $('#cdDeleteWrap').style.display = c ? 'block' : 'none';
   openSheet('countdown');
-  setTimeout(() => $('#cdTitle').focus(), 100);
-}
-
-/* ---- Energy check-in ---- */
-let pendingEnergySessionId = null;
-function openEnergySheet(sessionId) { pendingEnergySessionId = sessionId; openSheet('energy'); }
-
-/* ---- Log past activity ---- */
-let lpEnergy = null;
-function openLogPast() {
-  closeSheet('quickadd');
-  $('#lpTitle').value = '';
-  $('#lpDate').value = viewDate || todayKey();
-  $('#lpDuration').value = 30;
-  $('#lpStart').value = '';
-  lpEnergy = null;
-  $('#lpCategory').innerHTML = state.categories.map(c => `<option value="${c.id}">${c.emoji} ${esc(c.name)}</option>`).join('');
-  $$('#lpEnergy .energy-btn').forEach(b => { b.classList.remove('active'); b.style.borderColor = 'transparent'; });
-  openSheet('logpast');
-}
-
-/* ============ TAB SWITCHING ============ */
-let currentTab = 'today';
-function switchTab(tab) {
-  currentTab = tab;
-  $$('.tab').forEach(t => t.classList.remove('active'));
-  $(`#tab-${tab}`).classList.add('active');
-  $$('.nav-btn[data-tab], .bottom-nav button[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-  if (tab === 'today') renderToday();
-  if (tab === 'timer') renderTimer();
-  if (tab === 'recap') renderRecap();
-}
-
-/* ============ TIMELINE CLICK-TO-ADD ============ */
-function handleTimelineClick(e) {
-  const wrap = e.target.closest('[data-timeline]');
-  if (!wrap) return false;
-  if (e.target.closest('.time-block')) return false;
-  if (e.target.closest('.now-line')) return false;
-  if (e.target.closest('.timeline-hours')) return false;
-
-  const rect = wrap.getBoundingClientRect();
-  const y = e.clientY - rect.top;
-  const START_HOUR = 6, HOUR_PX = 44;
-  const totalMin = (y / HOUR_PX) * 60 + START_HOUR * 60;
-  const rounded = Math.round(totalMin / 15) * 15;
-  const clamped = clamp(rounded, START_HOUR * 60, 24 * 60 - 15);
-  openQuickAdd({ prefillDate: viewDate, prefillStart: toHHMM(clamped) });
-  return true;
-}
-
-/* ============ TODAY TAB CLICK HANDLER ============ */
-function onTodayClick(e) {
-  // Block click
-  const blockEl = e.target.closest('[data-block]');
-  if (blockEl) { openBlockSheet(blockEl.dataset.block, viewDate); return; }
-
-  // Countdown
-  const cdEl = e.target.closest('[data-cd]');
-  if (cdEl) { openCountdownSheet(cdEl.dataset.cd); return; }
-  if (e.target.closest('#cdAdd')) { openCountdownSheet(null); return; }
-
-  // Timeline empty click → add block at that time
-  if (handleTimelineClick(e)) return;
-
-  // Empty timeline click
-  if (e.target.closest('#emptyTimeline')) { openQuickAdd({ prefillDate: viewDate }); return; }
-
-  // Right now: start timer for block
-  const rnTimer = e.target.closest('[data-rn-timer]');
-  if (rnTimer) {
-    const block = state.blocks.find(b => b.id === rnTimer.dataset.rnTimer);
-    if (block) {
-      state.timer = {
-        active: true, mode: 'countdown', title: block.title,
-        categoryId: block.categoryId, blockId: block.id,
-        dateKey: viewDate, atMin: new Date().getHours()*60 + new Date().getMinutes(),
-        targetSec: block.durationMin * 60, accumulatedMs: 0, runningSince: Date.now(),
-      };
-      save(); switchTab('timer'); renderTimer();
-    }
-    return;
-  }
-
-  // Right now: open details
-  const rnOpen = e.target.closest('[data-rn-open]');
-  if (rnOpen) { openBlockSheet(rnOpen.dataset.rnOpen, viewDate); return; }
-
-  // Right now: quick focus
-  if (e.target.closest('#rnFocus') || e.target.closest('#quickFocus')) { quickStartFocus(); return; }
-
-  // Add block buttons
-  if (e.target.closest('#rnAdd') || e.target.closest('#timelineAdd') || e.target.closest('#todayAddBlock')) {
-    openQuickAdd({ prefillDate: viewDate }); return;
-  }
-
-  // Log past
-  if (e.target.closest('#logPastQuick')) { openLogPast(); return; }
-}
-
-/* ============ FOCUS TIMER ============ */
-function quickStartFocus() {
-  const now = new Date();
-  state.timer = {
-    active: true, mode: 'countdown', title: 'Focus session',
-    categoryId: 'other', blockId: null,
-    dateKey: todayKey(), atMin: now.getHours()*60 + now.getMinutes(),
-    targetSec: state.settings.focusMin * 60, accumulatedMs: 0, runningSince: Date.now(),
-  };
-  save();
-  switchTab('timer');
-  renderTimer();
-}
-
-/* ============ DARK MODE QUICK TOGGLE ============ */
-function toggleThemeQuick() {
-  state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
-  applyTheme();
-  save();
-  $('#setDark')?.classList.toggle('on', state.settings.theme === 'dark');
-}
-
-/* ============ GLOBAL BINDINGS ============ */
-function bindGlobalEvents() {
-  $$('.nav-btn[data-tab], .bottom-nav button[data-tab]').forEach(btn => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-  });
-
-  $('#fab').addEventListener('click', () => openQuickAdd());
-  $('#quickAddDesktop').addEventListener('click', () => openQuickAdd());
-
-  $('#settingsBtnMobile').addEventListener('click', openSettings);
-  $('#settingsBtnDesktop').addEventListener('click', openSettings);
-
-  $('#darkToggleMobile')?.addEventListener('click', toggleThemeQuick);
-  $('#darkToggleDesktop')?.addEventListener('click', toggleThemeQuick);
-
-  $$('.sheet-close').forEach(btn => {
-    btn.addEventListener('click', () => closeSheet(btn.dataset.close));
-  });
-  $$('.overlay').forEach(o => {
-    o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
-  });
-
-  $('#qaInput').addEventListener('input', updateQuickAddPreview);
-  $('#qaSave').addEventListener('click', saveQuickAdd);
-  $('#qaLogPast').addEventListener('click', openLogPast);
-
-  $('#lpSave').addEventListener('click', saveLogPast);
-  $$('#lpEnergy .energy-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      lpEnergy = btn.dataset.energy;
-      $$('#lpEnergy .energy-btn').forEach(b => {
-        b.classList.toggle('active', b === btn);
-        b.style.borderColor = b === btn ? 'rgb(var(--accent))' : 'transparent';
-      });
-    });
-  });
-
-  $('#cdSave').addEventListener('click', saveCountdown);
-  $('#cdDelete').addEventListener('click', deleteCountdown);
-
-  $$('#enGrid .energy-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      if (!pendingEnergySessionId) { closeSheet('energy'); return; }
-      const s = state.sessions.find(x => x.id === pendingEnergySessionId);
-      if (s) s.energy = btn.dataset.energy;
-      save(); closeSheet('energy'); renderTimer(); renderRecap();
-      pendingEnergySessionId = null;
-    });
-  });
-  $('#enSkip').addEventListener('click', () => { closeSheet('energy'); pendingEnergySessionId = null; });
-
-  $('#setDark').addEventListener('click', toggleDark);
-  $$('#setPalette .palette-dot').forEach(d => {
-    d.addEventListener('click', () => setPalette(d.dataset.palette));
-  });
-  $('#setFocus').addEventListener('change', e => {
-    state.settings.focusMin = clamp(parseInt(e.target.value, 10) || 25, 5, 120); save();
-  });
-  $('#setBreak').addEventListener('change', e => {
-    state.settings.breakMin = clamp(parseInt(e.target.value, 10) || 5, 1, 30); save();
-  });
-  $('#setExport').addEventListener('click', exportData);
-  $('#setClearSample').addEventListener('click', clearSampleData);
-  $('#setReset').addEventListener('click', resetAll);
-
-  document.addEventListener('keydown', e => {
-    const t = e.target;
-    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-    if (currentTab !== 'timer' || !state.timer.active) return;
-    if (e.key === ' ') { e.preventDefault(); if (state.timer.runningSince) pauseTimer(); else resumeTimer(); renderTimer(); }
-    else if (e.key === 'Enter') { e.preventDefault(); $('#timerFinish')?.click(); }
-    else if (e.key === '+' || e.key === '=') { e.preventDefault(); addTime(300); renderTimer(); }
-    else if (e.key === '-' || e.key === '_') { e.preventDefault(); addTime(-300); renderTimer(); }
-    else if (e.key === 'Escape') { e.preventDefault(); $('#timerCancel')?.click(); }
-  });
-}
-
-/* ============ SAVE HANDLERS ============ */
-function saveQuickAdd() {
-  const title = $('#qaTitle').value.trim() || 'Untitled block';
-  const dateKeyStr = $('#qaDate').value || todayKey();
-  const start = $('#qaStart').value || '09:00';
-  const durationMin = clamp(parseInt($('#qaDuration').value, 10) || 60, 5, 12*60);
-  const categoryId = $('#qaCategory').value || 'other';
-  state.blocks.push({
-    id: uid(), title, date: dateKeyStr, start, durationMin, categoryId,
-    subtasks: [], repeatDays: qaRepeatDays.length ? [...qaRepeatDays] : undefined,
-  });
-  qaRepeatDays = [];
-  save(); closeSheet('quickadd'); renderToday(); renderRecap();
-}
-
-function saveLogPast() {
-  const title = $('#lpTitle').value.trim();
-  if (!title) { alert('Give it a name first.'); return; }
-  const categoryId = $('#lpCategory').value || 'other';
-  const date = $('#lpDate').value || todayKey();
-  const durationMin = clamp(parseInt($('#lpDuration').value, 10) || 30, 1, 12*60);
-  const start = $('#lpStart').value || '';
-  const atMin = start ? minutesOfDay(start) : (new Date().getHours()*60 + new Date().getMinutes());
-  state.sessions.unshift({
-    id: uid(), title, categoryId, date, minutes: durationMin,
-    energy: lpEnergy || undefined, source: 'manual', atMin, createdAt: Date.now(),
-  });
-  if (start) {
-    state.blocks.push({ id: uid(), title, date, start, durationMin, categoryId, subtasks: [], logged: true });
-  }
-  lpEnergy = null;
-  save(); closeSheet('logpast'); renderToday(); renderRecap();
 }
 
 function saveCountdown() {
   const title = $('#cdTitle').value.trim();
-  if (!title) { alert('Give it a name first.'); return; }
-  const date = $('#cdDate').value;
+  if (!title) { toast('Give it a title'); return; }
+  const date = $('#cdDate').value || keyAddDays(todayKey(), 7);
   const color = $('#cdColor').value || '#8b5cf6';
   if (currentCountdownId) {
     const c = state.countdowns.find(x => x.id === currentCountdownId);
@@ -2163,91 +2363,690 @@ function saveCountdown() {
   } else {
     state.countdowns.push({ id: uid(), title, date, color });
   }
-  save(); closeSheet('countdown'); renderToday();
+  save();
+  closeSheet('countdown');
+  renderToday();
 }
 
 function deleteCountdown() {
   if (!currentCountdownId) return;
   showConfirm('Delete this countdown?', () => {
     state.countdowns = state.countdowns.filter(c => c.id !== currentCountdownId);
-    save(); closeSheet('countdown'); renderToday(); currentCountdownId = null;
+    save();
+    closeSheet('countdown');
+    renderToday();
   });
+}
+
+/* ---- Energy sheet ---- */
+let currentSessionIdForEnergy = null;
+function openEnergySheet(sessionId) {
+  currentSessionIdForEnergy = sessionId;
+  openSheet('energy');
+}
+
+function applyEnergy(energy) {
+  if (!currentSessionIdForEnergy) return;
+  const s = state.sessions.find(x => x.id === currentSessionIdForEnergy);
+  if (s) { s.energy = energy; save(); }
+  closeSheet('energy');
+  renderTimer();
+  renderRecap();
+}
+
+/* ============ CATEGORIES ============ */
+function openCategoriesSheet() {
+  const cats = state.categories;
+  const body = `
+    <div id="catList">
+      ${cats.map(c => `
+        <div class="settings-row" data-cat-row="${c.id}">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            <div style="width:36px;height:36px;border-radius:10px;background:${c.color};display:grid;place-items:center;font-size:18px;flex-shrink:0;">${c.emoji}</div>
+            <div style="min-width:0;">
+              <div class="lbl">${esc(c.name)}</div>
+              <div class="sub">${c.id === 'other' ? 'Fallback category' : (c.isDefault ? 'Default' : 'Custom')}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0;">
+            <button class="icon-btn" data-cat-edit="${c.id}" aria-label="Edit">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            </button>
+            <button class="icon-btn" data-cat-del="${c.id}" aria-label="Delete" ${cats.length <= 1 ? 'disabled' : ''}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+            </button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <button class="btn-secondary" id="catAdd" style="margin-top:12px;">+ Add category</button>
+  `;
+  $('#catSheetBody').innerHTML = body;
+  $$('[data-cat-edit]').forEach(b => b.addEventListener('click', () => openCategoryEditor(b.dataset.catEdit)));
+  $$('[data-cat-del]').forEach(b => b.addEventListener('click', () => deleteCategory(b.dataset.catDel)));
+  $('#catAdd').addEventListener('click', () => openCategoryEditor(null));
+  openSheet('categories');
+}
+
+let editingCategoryId = null;
+function openCategoryEditor(catId) {
+  editingCategoryId = catId;
+  const c = catId ? state.categories.find(x => x.id === catId) : null;
+  $('#catEditTitle').textContent = c ? 'Edit category' : 'New category';
+  $('#ceName').value = c?.name || '';
+  $('#ceEmoji').value = c?.emoji || '✨';
+  $('#ceColor').value = c?.color || '#7c5cff';
+  openSheet('catedit');
+  setTimeout(() => $('#ceName').focus(), 100);
+}
+
+function saveCategoryEditor() {
+  const name = $('#ceName').value.trim();
+  if (!name) { toast('Give it a name'); return; }
+  const emoji = $('#ceEmoji').value.trim() || '✨';
+  const color = $('#ceColor').value || '#7c5cff';
+
+  // Check unique name (excluding self)
+  const dup = state.categories.find(c => c.name.toLowerCase() === name.toLowerCase() && c.id !== editingCategoryId);
+  if (dup) { toast(`"${name}" already exists`); return; }
+
+  if (editingCategoryId) {
+    const c = state.categories.find(x => x.id === editingCategoryId);
+    if (c) { c.name = name; c.emoji = emoji; c.color = color; }
+  } else {
+    state.categories.push({ id: uid(), name, emoji, color, isDefault: false });
+  }
+  save();
+  closeSheet('catedit');
+  openCategoriesSheet();
+  renderAll();
+}
+
+function deleteCategory(catId) {
+  const cat = state.categories.find(c => c.id === catId);
+  if (!cat) return;
+  if (state.categories.length <= 1) { toast('Need at least one category'); return; }
+
+  const usedBlocks = state.blocks.filter(b => b.categoryId === catId);
+  const usedSessions = state.sessions.filter(s => s.categoryId === catId);
+  const usedCountdowns = 0; // countdowns don't use categories
+  const total = usedBlocks.length + usedSessions.length;
+
+  if (total === 0) {
+    showConfirm(`Delete "${cat.name}"?`, () => {
+      state.categories = state.categories.filter(c => c.id !== catId);
+      save();
+      openCategoriesSheet();
+      renderAll();
+    });
+    return;
+  }
+
+  // Reassignment
+  const others = state.categories.filter(c => c.id !== catId);
+  const fallback = others.find(c => c.id === 'other') || others[0];
+
+  $('#cdMsg').textContent = `${usedBlocks.length} block${usedBlocks.length===1?'':'s'} and ${usedSessions.length} deposit${usedSessions.length===1?'':'s'} use "${cat.name}". Move them before deleting.`;
+  $('#cdFallback').innerHTML = others.map(c => `<option value="${c.id}" ${c.id===fallback.id?'selected':''}>${c.emoji} ${esc(c.name)}</option>`).join('');
+
+  $('#cdConfirm').onclick = () => {
+    const targetId = $('#cdFallback').value || fallback.id;
+    state.blocks.forEach(b => { if (b.categoryId === catId) b.categoryId = targetId; });
+    state.sessions.forEach(s => { if (s.categoryId === catId) s.categoryId = targetId; });
+    state.templates.forEach(t => {
+      (t.blocks || []).forEach(tb => { if (tb.categoryId === catId) tb.categoryId = targetId; });
+    });
+    state.categories = state.categories.filter(c => c.id !== catId);
+    save();
+    closeSheet('catdelete');
+    openCategoriesSheet();
+    renderAll();
+    toast('Category deleted');
+  };
+  $('#cdCancel').onclick = () => closeSheet('catdelete');
+
+  openSheet('catdelete');
+}
+
+/* ============ TEMPLATES ============ */
+function openTemplatesSheet() {
+  if (!state.templates.length) {
+    $('#tplSheetBody').innerHTML = `
+      <div class="empty">
+        <div class="emoji">📋</div>
+        <div>No templates yet.</div>
+        <div class="muted small" style="margin-top:4px;">On the Today tab, tap "Save day as template" to capture a day's blocks.</div>
+      </div>`;
+    openSheet('templates');
+    return;
+  }
+  const body = state.templates.map(t => `
+    <div class="settings-row" data-tpl-row="${t.id}">
+      <div style="min-width:0;">
+        <div class="lbl">${esc(t.name)}</div>
+        <div class="sub">${t.blocks.length} block${t.blocks.length===1?'':'s'} · ${formatDuration(t.blocks.reduce((s,b)=>s+b.durationMin,0))}</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button class="icon-btn" data-tpl-apply="${t.id}" aria-label="Apply">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button class="icon-btn" data-tpl-del="${t.id}" aria-label="Delete">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        </button>
+      </div>
+    </div>
+  `).join('');
+  $('#tplSheetBody').innerHTML = body;
+  $$('[data-tpl-apply]').forEach(b => b.addEventListener('click', () => {
+    const t = state.templates.find(x => x.id === b.dataset.tplApply);
+    if (t) openTemplateApply(t);
+  }));
+  $$('[data-tpl-del]').forEach(b => b.addEventListener('click', () => {
+    showConfirm('Delete this template?', () => {
+      state.templates = state.templates.filter(t => t.id !== b.dataset.tplDel);
+      save();
+      openTemplatesSheet();
+    });
+  }));
+  openSheet('templates');
+}
+
+function promptSaveDayTemplate() {
+  const blocks = blocksForDate(viewDate);
+  if (!blocks.length) { toast('No blocks on this day to save'); return; }
+  const name = prompt('Name this template:', `Day plan (${blocks.length} blocks)`);
+  if (!name || !name.trim()) return;
+  state.templates.push({
+    id: uid(),
+    name: name.trim(),
+    blocks: blocks.map(b => ({
+      title: b.title, start: b.start, durationMin: b.durationMin,
+      categoryId: b.categoryId, note: b.note, link: b.link,
+      subtasks: b.subtasks ? b.subtasks.map(st => ({ text: st.text, done: false })) : [],
+    })),
+    createdAt: Date.now(),
+  });
+  save();
+  toast(`Saved template "${name.trim()}"`);
+}
+
+function openTemplateApply(tpl) {
+  $('#tplApplyMsg').textContent = `Apply "${tpl.name}" (${tpl.blocks.length} blocks) to a date.`;
+  $('#tplApplyDate').value = viewDate;
+  let repeatDays = [];
+  $$('#tplRepeatRow .preset-chip').forEach(b => b.classList.remove('active'));
+  $('#tplRepeatRow .preset-chip[data-repeat="0"]').classList.add('active');
+
+  $$('#tplRepeatRow .preset-chip').forEach(btn => {
+    btn.onclick = () => {
+      const idx = parseInt(btn.dataset.repeat, 10);
+      $$('#tplRepeatRow .preset-chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (idx === 0) repeatDays = [];
+      else if (idx === 1) repeatDays = [1,2,3,4,5];
+      else if (idx === 2) repeatDays = [0,1,2,3,4,5,6];
+      else if (idx === 3) repeatDays = [0,6];
+    };
+  });
+
+  $('#tplApplyConfirm').onclick = () => {
+    const date = $('#tplApplyDate').value || todayKey();
+    let added = 0;
+    for (const tb of tpl.blocks) {
+      const newBlock = {
+        id: uid(),
+        title: tb.title,
+        date,
+        start: tb.start,
+        durationMin: tb.durationMin,
+        categoryId: tb.categoryId,
+        note: tb.note,
+        link: tb.link,
+        subtasks: (tb.subtasks || []).map(st => ({ id: uid(), text: st.text, done: false })),
+        repeatDays: repeatDays.length ? [...repeatDays] : [],
+      };
+      state.blocks.push(newBlock);
+      added++;
+    }
+    save();
+    closeSheet('tplapply');
+    closeSheet('templates');
+    renderToday();
+    toast(`Added ${added} block${added===1?'':'s'} to ${date}`);
+  };
+
+  openSheet('tplapply');
+}
+
+/* ============ RESCHEDULE OVERDUE ============ */
+function rescheduleOverdue() {
+  const tk = todayKey();
+  const now = new Date();
+  const nowMin = now.getHours()*60 + now.getMinutes();
+  const blocks = blocksForDate(tk);
+  const overdue = blocks.filter(b => !isDone(b.id, tk) && minutesOfDay(b.start) + b.durationMin <= nowMin);
+  if (!overdue.length) { toast('Nothing overdue'); return; }
+
+  // Compute occupied intervals (excluding overdue blocks)
+  const occupied = blocks
+    .filter(b => !overdue.includes(b))
+    .map(b => ({ start: minutesOfDay(b.start), end: minutesOfDay(b.start) + b.durationMin }));
+
+  const dayStart = state.settings.dayStartHour * 60;
+  const dayEnd = state.settings.dayEndHour * 60;
+
+  // Find next free slot for a duration
+  function findSlot(dur, afterMin) {
+    let cursor = Math.max(afterMin, dayStart);
+    cursor = Math.ceil(cursor / 15) * 15;
+    while (cursor + dur <= dayEnd) {
+      const conflict = occupied.find(o => !(cursor + dur <= o.start || cursor >= o.end));
+      if (!conflict) return cursor;
+      cursor = Math.ceil(conflict.end / 15) * 15;
+    }
+    return null;
+  }
+
+  let moved = 0;
+  let extendedIntoTomorrow = false;
+  for (const b of overdue) {
+    const slot = findSlot(b.durationMin, nowMin + 5);
+    if (slot !== null) {
+      b.start = toHHMM(slot);
+      occupied.push({ start: slot, end: slot + b.durationMin });
+      // If recurring, detach this day
+      if (b.repeatDays && b.repeatDays.length) {
+        const detached = { ...b, id: uid(), repeatDays: [], date: tk };
+        state.blocks.push(detached);
+        b.repeatDays = b.repeatDays.filter(d => d !== weekdayOf(tk));
+      }
+      moved++;
+    } else {
+      // Move to tomorrow same time
+      const tomorrow = keyAddDays(tk, 1);
+      b.date = tomorrow;
+      if (b.repeatDays && b.repeatDays.length) b.repeatDays = [];
+      extendedIntoTomorrow = true;
+      moved++;
+    }
+  }
+  save();
+  renderToday();
+  renderRecap();
+  toast(moved ? `Rescheduled ${moved} block${moved===1?'':'s'}${extendedIntoTomorrow ? ' (some to tomorrow)' : ''}` : 'No free slots found today');
+}
+
+/* ============ NOTIFICATIONS ============ */
+function notify(title, body) {
+  if (!('Notification' in window)) return;
+  if (Notification.permission !== 'granted') return;
+  try {
+    new Notification(title, { body });
+  } catch (e) {
+    // Some environments don't allow Notification constructor without a SW
+  }
+}
+
+function beep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = 880;
+    o.type = 'sine';
+    g.gain.setValueAtTime(0.001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+    o.start();
+    o.stop(ctx.currentTime + 0.45);
+  } catch (e) {}
+}
+
+let reminderLoopId = null;
+function startReminderLoop() {
+  if (reminderLoopId) clearInterval(reminderLoopId);
+  reminderLoopId = setInterval(checkReminders, 30000);
+  checkReminders();
+}
+
+function checkReminders() {
+  if (!state?.settings?.remindersEnabled) return;
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const leadMs = (state.settings.reminderLeadMin || 5) * 60000;
+  const now = Date.now();
+  const tk = todayKey();
+  const blocks = blocksForDate(tk);
+  const todayStart = fromKey(tk).getTime();
+
+  let changed = false;
+  for (const b of blocks) {
+    if (isDone(b.id, tk)) continue;
+    const startMs = todayStart + minutesOfDay(b.start) * 60000;
+    const diff = startMs - now;
+    if (diff > 0 && diff <= leadMs) {
+      const key = `${b.id}_${tk}`;
+      if (state.remindersShown[key]) continue;
+      state.remindersShown[key] = true;
+      changed = true;
+      const mins = Math.max(1, Math.round(diff / 60000));
+      const cat = categoryOf(b.categoryId);
+      notify(`⏰ ${b.title}`, `Starts in ${mins} min · ${cat.emoji} ${cat.name}`);
+      beep();
+    }
+  }
+  if (changed) save();
+
+  // Prune old reminder keys occasionally
+  if (Math.random() < 0.05) {
+    const todayStr = tk;
+    Object.keys(state.remindersShown || {}).forEach(k => {
+      if (!k.endsWith(todayStr) && !k.endsWith(keyAddDays(todayStr, -1))) delete state.remindersShown[k];
+    });
+    save();
+  }
+}
+
+async function enableReminders() {
+  if (!('Notification' in window)) {
+    toast('Notifications not supported in this browser');
+    return false;
+  }
+  if (Notification.permission === 'granted') return true;
+  if (Notification.permission === 'denied') {
+    toast('Notifications are blocked — enable in browser settings');
+    return false;
+  }
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm === 'granted') {
+      toast('Reminders enabled');
+      return true;
+    }
+    toast('Permission denied');
+    return false;
+  } catch (e) {
+    toast('Could not enable notifications');
+    return false;
+  }
 }
 
 /* ============ SETTINGS ============ */
 function openSettings() {
-  const s = state.settings;
-  $('#setDark').classList.toggle('on', s.theme === 'dark');
-  $$('#setPalette .palette-dot').forEach(d => d.classList.toggle('active', d.dataset.palette === s.palette));
-  $('#setFocus').value = s.focusMin;
-  $('#setBreak').value = s.breakMin;
+  $('#setDark').classList.toggle('on', state.settings.theme === 'dark');
+  $$('#setPalette .palette-dot').forEach(d => {
+    d.classList.toggle('active', d.dataset.palette === state.settings.palette);
+  });
+  $('#setFocus').value = state.settings.focusMin;
+  $('#setBreak').value = state.settings.breakMin;
+  $('#setReminders').classList.toggle('on', state.settings.remindersEnabled);
+  $('#setLead').value = state.settings.reminderLeadMin;
+  $('#setDayStart').value = state.settings.dayStartHour;
+  $('#setDayEnd').value = state.settings.dayEndHour;
+  $('#setDefaultDuration').value = state.settings.defaultDuration;
+  $('#setWeekStart').value = String(state.settings.weekStart);
   openSheet('settings');
 }
-function toggleDark() {
-  state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
-  applyTheme(); save();
-  $('#setDark').classList.toggle('on', state.settings.theme === 'dark');
-}
-function setPalette(p) {
-  state.settings.palette = p;
-  applyTheme(); save();
-  $$('#setPalette .palette-dot').forEach(d => d.classList.toggle('active', d.dataset.palette === p));
-}
+
 function applyTheme() {
   document.documentElement.classList.toggle('dark', state.settings.theme === 'dark');
   document.documentElement.setAttribute('data-palette', state.settings.palette);
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', state.settings.theme === 'dark' ? '#0d0e13' : '#7c5cff');
 }
-function exportData() {
-  const json = JSON.stringify(state, null, 2);
-  navigator.clipboard?.writeText(json).then(() => alert('Data copied to clipboard! Paste it anywhere safe.')).catch(() => { prompt('Copy your data:', json); });
-}
-function clearSampleData() {
-  showConfirm('Remove all sample data? Your own blocks and deposits will stay.', () => {
-    const sampleBlockIds = new Set(state.blocks.filter(b => b.sample).map(b => b.id));
-    const completions = {};
-    Object.entries(state.completions).forEach(([k,v]) => { if (!sampleBlockIds.has(k.split('|')[0])) completions[k] = v; });
-    state.blocks = state.blocks.filter(b => !b.sample);
-    state.countdowns = state.countdowns.filter(c => !c.sample);
-    state.sessions = state.sessions.filter(s => !s.sample);
-    state.completions = completions;
-    save(); renderToday(); renderRecap(); closeSheet('settings');
+
+/* ============ TABS ============ */
+function switchTab(tab) {
+  $$('.nav-btn[data-tab], .bottom-nav button[data-tab]').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === tab);
   });
+  $$('.tab').forEach(t => t.classList.toggle('active', t.id === `tab-${tab}`));
+  if (tab === 'today') renderToday();
+  if (tab === 'timer') renderTimer();
+  if (tab === 'recap') renderRecap();
 }
-function resetAll() {
-  showConfirm('Reset everything? This wipes all your blocks, deposits, and settings.', () => {
-    localStorage.removeItem(STORAGE_KEY);
-    state = buildSeedState();
-    save(); applyTheme(); closeSheet('settings');
-    renderToday(); renderTimer(); renderRecap();
+
+/* ============ GLOBAL EVENT WIRING ============ */
+function wireGlobalEvents() {
+  // Tab switches
+  $$('.nav-btn[data-tab], .bottom-nav button[data-tab]').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // Dark toggles
+  const toggleDark = () => {
+    state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+    applyTheme();
+    save();
+    if ($('#overlay-settings').classList.contains('open')) {
+      $('#setDark').classList.toggle('on', state.settings.theme === 'dark');
+    }
+  };
+  $('#darkToggleDesktop')?.addEventListener('click', toggleDark);
+  $('#darkToggleMobile')?.addEventListener('click', toggleDark);
+
+  // Settings
+  $('#settingsBtnDesktop')?.addEventListener('click', openSettings);
+  $('#settingsBtnMobile')?.addEventListener('click', openSettings);
+
+  // Quick add
+  $('#quickAddDesktop')?.addEventListener('click', () => openQuickAdd({}));
+  $('#fab')?.addEventListener('click', () => openQuickAdd({}));
+
+  // Sheet close buttons
+  $$('.sheet-close').forEach(btn => {
+    btn.addEventListener('click', () => closeSheet(btn.dataset.close));
+  });
+  $$('.overlay').forEach(o => {
+    o.addEventListener('click', (e) => { if (e.target === o) o.classList.remove('open'); });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      // Close topmost open sheet
+      const open = $$('.overlay.open').pop();
+      if (open) open.classList.remove('open');
+    }
+  });
+
+  // Quick add sheet
+  $('#qaInput')?.addEventListener('input', updateQuickAddPreview);
+  $('#qaSave')?.addEventListener('click', saveQuickAdd);
+  $('#qaLogPast')?.addEventListener('click', () => { closeSheet('quickadd'); openLogPast(); });
+
+  // Log past sheet
+  $('#lpSave')?.addEventListener('click', saveLogPast);
+  $$('#lpEnergy .energy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $$('#lpEnergy .energy-btn').forEach(b => b.style.borderColor = 'transparent');
+      btn.style.borderColor = 'rgb(var(--accent))';
+      lpEnergy = btn.dataset.energy;
+    });
+  });
+
+  // Countdown sheet
+  $('#cdSave')?.addEventListener('click', saveCountdown);
+  $('#cdDelete')?.addEventListener('click', deleteCountdown);
+
+  // Energy sheet
+  $$('#enGrid .energy-btn').forEach(btn => {
+    btn.addEventListener('click', () => applyEnergy(btn.dataset.energy));
+  });
+  $('#enSkip')?.addEventListener('click', () => closeSheet('energy'));
+
+  // Settings sheet
+  $('#setDark')?.addEventListener('click', () => {
+    state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+    applyTheme();
+    save();
+    $('#setDark').classList.toggle('on', state.settings.theme === 'dark');
+  });
+  $$('#setPalette .palette-dot').forEach(d => {
+    d.addEventListener('click', () => {
+      state.settings.palette = d.dataset.palette;
+      applyTheme();
+      save();
+      $$('#setPalette .palette-dot').forEach(x => x.classList.toggle('active', x.dataset.palette === state.settings.palette));
+    });
+  });
+  $('#setFocus')?.addEventListener('change', (e) => {
+    state.settings.focusMin = clamp(parseInt(e.target.value, 10) || 25, 5, 120);
+    e.target.value = state.settings.focusMin;
+    save();
+  });
+  $('#setBreak')?.addEventListener('change', (e) => {
+    state.settings.breakMin = clamp(parseInt(e.target.value, 10) || 5, 1, 30);
+    e.target.value = state.settings.breakMin;
+    save();
+  });
+  $('#setReminders')?.addEventListener('click', async () => {
+    if (state.settings.remindersEnabled) {
+      state.settings.remindersEnabled = false;
+      $('#setReminders').classList.remove('on');
+      save();
+    } else {
+      const ok = await enableReminders();
+      state.settings.remindersEnabled = ok;
+      $('#setReminders').classList.toggle('on', ok);
+      save();
+      if (ok) startReminderLoop();
+    }
+  });
+  $('#setLead')?.addEventListener('change', (e) => {
+    state.settings.reminderLeadMin = clamp(parseInt(e.target.value, 10) || 5, 0, 30);
+    e.target.value = state.settings.reminderLeadMin;
+    save();
+  });
+  $('#setDayStart')?.addEventListener('change', (e) => {
+    state.settings.dayStartHour = clamp(parseInt(e.target.value, 10) || 6, 0, 12);
+    if (state.settings.dayStartHour >= state.settings.dayEndHour) state.settings.dayEndHour = Math.min(24, state.settings.dayStartHour + 4);
+    e.target.value = state.settings.dayStartHour;
+    save();
+    renderToday();
+  });
+  $('#setDayEnd')?.addEventListener('change', (e) => {
+    state.settings.dayEndHour = clamp(parseInt(e.target.value, 10) || 24, 13, 24);
+    if (state.settings.dayEndHour <= state.settings.dayStartHour) state.settings.dayStartHour = Math.max(0, state.settings.dayEndHour - 4);
+    e.target.value = state.settings.dayEndHour;
+    save();
+    renderToday();
+  });
+  $('#setDefaultDuration')?.addEventListener('change', (e) => {
+    state.settings.defaultDuration = clamp(parseInt(e.target.value, 10) || 60, 5, 480);
+    e.target.value = state.settings.defaultDuration;
+    save();
+  });
+  $('#setWeekStart')?.addEventListener('change', (e) => {
+    state.settings.weekStart = e.target.value === '0' ? 0 : 1;
+    save();
+  });
+
+  $('#setCategories')?.addEventListener('click', () => { closeSheet('settings'); openCategoriesSheet(); });
+  $('#setTemplates')?.addEventListener('click', () => { closeSheet('settings'); openTemplatesSheet(); });
+
+  $('#setExport')?.addEventListener('click', () => {
+    try {
+      navigator.clipboard.writeText(JSON.stringify(state, null, 2)).then(
+        () => toast('Copied JSON to clipboard'),
+        () => {
+          // Fallback
+          const ta = document.createElement('textarea');
+          ta.value = JSON.stringify(state, null, 2);
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          toast('Copied JSON to clipboard');
+        }
+      );
+    } catch (e) {
+      toast('Could not copy — try manually');
+    }
+  });
+
+  $('#setClearSample')?.addEventListener('click', () => {
+    showConfirm('Remove all sample data (blocks, sessions, countdowns marked as sample)?', () => {
+      state.blocks = state.blocks.filter(b => !b.sample);
+      state.sessions = state.sessions.filter(s => !s.sample);
+      state.countdowns = state.countdowns.filter(c => !c.sample);
+      // Also clear completions pointing to deleted sample blocks
+      const blockIds = new Set(state.blocks.map(b => b.id));
+      Object.keys(state.completions).forEach(k => {
+        const id = k.split('|')[0];
+        if (!blockIds.has(id)) delete state.completions[k];
+      });
+      save();
+      renderAll();
+      toast('Sample data cleared');
+    });
+  });
+
+  $('#setReset')?.addEventListener('click', () => {
+    showConfirm('Reset everything? This wipes all your data.', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    });
+  });
+
+  // Category editor save
+  $('#ceSave')?.addEventListener('click', saveCategoryEditor);
+
+  // Keyboard shortcuts (timer tab)
+  document.addEventListener('keydown', (e) => {
+    // Only when Timer tab is active and no input focused
+    const active = document.activeElement;
+    if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT')) return;
+    if (!document.getElementById('tab-timer').classList.contains('active')) return;
+
+    if (e.code === 'Space' && state.timer.active) {
+      e.preventDefault();
+      if (state.timer.runningSince) pauseTimer(); else resumeTimer();
+      renderTimer();
+    } else if (e.code === 'Enter' && state.timer.active) {
+      e.preventDefault();
+      const sessionId = finishTimer();
+      renderTimer(); renderToday(); renderRecap();
+      if (sessionId) openEnergySheet(sessionId);
+    } else if (e.key === '+' || e.key === '=') {
+      addTime(300); renderTimer();
+    } else if (e.key === '-' || e.key === '_') {
+      addTime(-300); renderTimer();
+    }
   });
 }
 
 /* ============ INIT ============ */
 function init() {
-  // localStorage availability check
-  try {
-    localStorage.setItem('__tb_probe__', '1');
-    localStorage.removeItem('__tb_probe__');
-  } catch (e) {
-    const banner = document.createElement('div');
-    banner.style.cssText = 'background:#fef3c7;color:#92400e;padding:10px 16px;font-size:13px;text-align:center;border-bottom:1px solid #fde68a;';
-    banner.textContent = '⚠️ Your browser is blocking local storage — changes may not save between sessions. Try serving this file via a local server (npx serve) instead of double-clicking.';
-    document.body.prepend(banner);
+  state = loadState();
+  if (!state) {
+    state = buildSeedState();
+    save();
+  } else {
+    // Ensure defaults are applied
+    state = normalizeState(state) || buildSeedState();
   }
-
-  const stored = loadState();
-  state = stored || buildSeedState();
-  viewDate = todayKey();
-  save();
   applyTheme();
-  bindGlobalEvents();
-  renderToday();
-  if (state.timer.active) startTimerLoop();
+  renderAll();
+  bindTimelineDrag();
+  wireGlobalEvents();
+  startReminderLoop();
+
+  // Re-bind drag on tab switches
+  const origSwitch = switchTab;
+  window.switchTab = function(tab) {
+    origSwitch(tab);
+    setTimeout(bindTimelineDrag, 0);
+  };
+
+  // Keyboard shortcut for quick add
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'n' && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) {
+      const active = document.activeElement;
+      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT')) return;
+      e.preventDefault();
+      openQuickAdd({});
+    }
+  });
 }
 
-document.addEventListener('DOMContentLoaded', init);
+init();
 </script>
 </body>
 </html>
