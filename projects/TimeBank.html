@@ -415,7 +415,16 @@ function seed(){
 /* ============ QUERIES ============ */
 const blocksFor=k=>state.blocks.filter(b=>b.repeatDays?.length?b.repeatDays.includes(wd(k)):b.date===k).sort((a,b)=>mod(a.start)-mod(b.start));
 const plannedFor=k=>blocksFor(k).filter(b=>!b.logged).reduce((s,b)=>s+b.durationMin,0);
-const actualFor=k=>state.sessions.filter(s=>s.date===k).reduce((s,x)=>s+x.minutes,0);
+const actualFor=k=>{
+  const sessions=state.sessions.filter(s=>s.date===k);
+  let total=sessions.reduce((sum,x)=>sum+x.minutes,0);
+  const covered=new Set(sessions.filter(s=>s.blockId).map(s=>s.blockId));
+  for(const [ck,c] of Object.entries(state.completions)){
+    const [bid,date]=ck.split('|');
+    if(date===k&&c.done&&!covered.has(bid)&&c.minutes) total+=c.minutes;
+  }
+  return total;
+};
 const ckey=(id,k)=>`${id}|${k}`;
 const isDone=(id,k)=>!!state.completions[ckey(id,k)]?.done;
 const catOf=id=>state.categories.find(c=>c.id===id)||state.categories.find(c=>c.id==='other')||state.categories[0]||{id:'other',name:'Other',color:'#64748b',emoji:'✨'};
@@ -793,7 +802,7 @@ function finishTimer(){
   const mins=Math.max(1,Math.round(ms/60000));
   const s={id:uid(),title:t.title||'Untitled session',categoryId:t.categoryId,date:today(),
     minutes:mins,energy:null,source:t.mode==='countdown'?'timer':'stopwatch',
-    atMin:t.atMin,createdAt:Date.now()};
+    atMin:t.atMin,createdAt:Date.now(),blockId:t.blockId||null};
   state.sessions.push(s);
   if(t.blockId){state.completions[ckey(t.blockId,today())]={done:true,minutes:mins}}
   state.timer={...IDLE};
