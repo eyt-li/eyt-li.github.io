@@ -125,15 +125,20 @@ svg.i{width:20px;height:20px;flex-shrink:0}
 .tlg{position:absolute;left:46px;right:0;top:0;bottom:0;pointer-events:none}
 .gl{position:absolute;left:0;right:0;height:1px;background:rgb(var(--bd))}
 .tlb{position:absolute;left:46px;right:0;top:0;bottom:0;cursor:pointer}
-.tb{position:absolute;left:0;right:0;border-radius:10px;padding:6px 10px;overflow:hidden;cursor:pointer;color:#fff;font-size:12px;border-left:4px solid rgba(255,255,255,.5);box-shadow:0 1px 3px rgba(0,0,0,.1);user-select:none}
+.tb{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:8px;padding:0 8px;overflow:hidden;cursor:pointer;color:#fff;font-size:12px;border-left:3px solid rgba(255,255,255,.55);box-shadow:0 1px 3px rgba(0,0,0,.12);user-select:none}
 .tb:active{transform:scale(.985)}
 .tb.drag{transition:none;cursor:grabbing;z-index:100;box-shadow:0 8px 24px rgba(0,0,0,.25)}
-.tb .tt{font-weight:600;font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tb .tm{font-size:10px;opacity:.9;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tb.done{opacity:.65}
+.tb .tt{flex:1;min-width:0;font-weight:600;font-size:12px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb .tm{flex-shrink:0;display:flex;align-items:center;gap:4px;font-size:10px;line-height:1.1;opacity:.92;white-space:nowrap}
+.tb .tm .bank{font-weight:600}
+.tb .tm .notbank{opacity:.8}
+.tb.short{padding:0 6px;gap:5px}
+.tb.short .tt{font-size:10px}
+.tb.short .tm{font-size:9px}
+.tb.done{opacity:.72}
 .tb.done .tt{text-decoration:line-through}
 .tb.deposit{outline:1.5px dashed rgba(255,255,255,.8);outline-offset:-1.5px}
-.tb.deposit .tt::before{content:'✓ ';font-weight:700}  
+.tb.deposit .tt::before{content:'✓ ';font-weight:700}
 .nl{position:absolute;left:0;right:0;height:2px;background:#ef4444;z-index:5;pointer-events:none}
 .nl::before{content:'';position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:#ef4444}
 .empty{text-align:center;padding:32px 16px;color:rgb(var(--mu));font-size:14px}
@@ -332,6 +337,19 @@ const hhmm=m=>{m=((Math.round(m)%1440)+1440)%1440;return`${pad(m/60|0)}:${pad(m%
 const t12=s=>{const n=mod(s);let h=n/60|0,m=n%60,ap=h>=12?'PM':'AM';h=h%12||12;return m?`${h}:${pad(m)} ${ap}`:`${h} ${ap}`};
 const dur=m=>{m=Math.max(0,Math.round(m));if(m<60)return m+'m';const h=m/60|0,r=m%60;return r?`${h}h ${r}m`:`${h}h`};
 const clock=s=>{s=Math.max(0,s|0);const h=s/3600|0,m=(s%3600)/60|0,r=s%60;return h?`${h}:${pad(m)}:${pad(r)}`:`${pad(m)}:${pad(r)}`};
+function parseCustomSec(str){
+  str=String(str||'').trim().toLowerCase();
+  if(!str)return null;
+  let m;
+  if(m=str.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/))return(+m[1])*3600+(+m[2])*60+(m[3]?+m[3]:0);
+  if(m=str.match(/^(\d+(?:\.\d+)?)\s*h(?:\s*(\d+)\s*m?)?$/))return Math.round((+m[1])*3600+(m[2]?+m[2]*60:0));
+  if(m=str.match(/^(\d+(?:\.\d+)?)\s*m?(?:in(?:ute)?s?)?$/))return Math.round((+m[1])*60);
+  return null;
+}
+function fmtCustom(s){
+  const h=s/3600|0, m=Math.round((s%3600)/60);
+  return h?`${h}h${m?` ${m}m`:''}`:`${m}`;
+}
 const until=k=>{const t=new Date();t.setHours(0,0,0,0);const g=fk(k);g.setHours(0,0,0,0);return Math.round((g-t)/864e5)};
 const ldate=d=>d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2400)}
@@ -711,18 +729,20 @@ function renderTimeline(bl,tk){
     let start=it.start-SH*60, d=it.dur;
     if(start<0){d+=start;start=0}
     if(start>=totalH)continue;
-    d=Math.min(d,totalH-start); if(d<8)d=8;
+    d=Math.min(d,totalH-start); if(d<20)d=20;
     const top=start/60*HOUR_PX, h=d/60*HOUR_PX;
+    const short=h<24?'short':'';
     if(it.kind==='block'){
       const b=it.ref;
       const sd=b.subtasks?.filter(s=>s.done).length||0, st=b.subtasks?.length||0;
-      const meta=[it.cat.emoji+' '+it.cat.name]; if(st)meta.push(`${sd}/${st} ✓`); if(b.note)meta.push('📝'); if(b.link)meta.push('🔗');
-      bh+=`<div class="tb ${it.done?'done':''}" data-type="block" data-id="${b.id}" style="top:${top}px;height:${h}px;background:${it.cat.color}"><div class="tt">${esc(b.title)}</div>${h>32?`<div class="tm">${meta.join(' · ')}</div>`:''}</div>`;
+      const bank=it.done?`<span class="bank">✓ banked</span>`:`<span class="notbank">○ not banked</span>`;
+      const extras=[]; if(st)extras.push(`${sd}/${st}✓`); if(b.note)extras.push('📝'); if(b.link)extras.push('🔗');
+      const meta=`<span>${it.cat.emoji} ${esc(it.cat.name)}</span>${bank}${extras.length?' '+extras.join(' '):''}`;
+      bh+=`<div class="tb ${short} ${it.done?'done':''}" data-type="block" data-id="${b.id}" style="top:${top}px;height:${h}px;background:${it.cat.color}"><div class="tt">${esc(b.title)}</div><div class="tm">${meta}</div></div>`;
     }else{
       const s=it.ref;
-      const meta=[it.cat.emoji+' '+it.cat.name,'✓ banked'];
-      if(s.energy)meta.push(ENERGY[s.energy].emoji);
-      bh+=`<div class="tb deposit" data-type="deposit" data-id="${s.id}" style="top:${top}px;height:${h}px;background:${it.cat.color}"><div class="tt">${esc(s.title)}</div>${h>32?`<div class="tm">${meta.join(' · ')}</div>`:''}</div>`;
+      const meta=`<span>${it.cat.emoji} ${esc(it.cat.name)}</span><span class="bank">✓ banked</span>${s.energy?`<span>${ENERGY[s.energy].emoji}</span>`:''}`;
+      bh+=`<div class="tb ${short} deposit" data-type="deposit" data-id="${s.id}" style="top:${top}px;height:${h}px;background:${it.cat.color}"><div class="tt">${esc(s.title)}</div><div class="tm">${meta}</div></div>`;
     }
   }
   const nowHtml=showNow?`<div class="nl" style="top:${(nowMin-SH*60)/60*HOUR_PX}px"></div>`:'';
@@ -799,7 +819,7 @@ function renderTimer(){
   const blk=t.blockId?state.blocks.find(b=>b.id===t.blockId):null;
   const title=t.title||(blk?blk.title:'');
   const opts=state.categories.map(c=>`<option value="${c.id}" ${t.categoryId===c.id?'selected':''}>${c.emoji} ${esc(c.name)}</option>`).join('');
-  const lbl=isCd?(t.active?(t.runningSince?'Focusing':(t.ended?"Time's up":'Paused')):`${Math.round(t.targetSec/60)} min`):(t.active?(t.runningSince?'Running':'Paused'):'Stopwatch');
+  const lbl=isCd?(t.active?(t.runningSince?'Focusing':(t.ended?"Time's up":'Paused')):(t.targetSec>=60?`${Math.round(t.targetSec/60)} min`:`${Math.round(t.targetSec)} sec`)):(t.active?(t.runningSince?'Running':'Paused'):'Stopwatch');
 
   $('#t-timer').innerHTML=`
   <div class="tg">
@@ -841,9 +861,19 @@ function renderTimer(){
         </div>
         ${!isCd&&!t.active?`<p class="mu sm" style="margin:12px 0 0">Name it first — or leave blank to start untitled.</p>`:''}
       </div>
-      ${isCd?`<div class="card" style="margin-top:16px"><p class="ct">Presets</p><div class="pr" id="presetRow">
+      ${isCd?`<div class="card" style="margin-top:16px"><p class="ct">Presets &amp; custom</p><div class="pr" id="presetRow">
         ${[15,25,45,60].map(m=>`<button class="pc ${t.targetSec===m*60?'on':''}" data-preset="${m}">${m}m</button>`).join('')}
         <button class="pc" data-preset="${state.settings.breakMin}">Break ${state.settings.breakMin}m</button>
+      </div>
+      <div class="suba" style="margin-top:10px">
+        <input type="text" inputmode="decimal" id="customMin" value="${fmtCustom(t.targetSec)}" placeholder="e.g. 45 or 1:30" aria-label="Custom timer length">
+        <button id="customSet" type="button">Set</button>
+      </div>
+      <div class="pr" style="margin-top:8px">
+        <button class="pc" data-addmin="1">+1m</button>
+        <button class="pc" data-addmin="5">+5m</button>
+        <button class="pc" data-addmin="10">+10m</button>
+        <button class="pc" data-addmin="30">+30m</button>
       </div></div>`:`<div class="card" style="margin-top:16px"><p class="ct">Quick presets</p><div class="pr">
         <button class="pc" data-sw="Reading">📖 Reading</button>
         <button class="pc" data-sw="Drawing">✏️ Drawing</button>
@@ -884,6 +914,33 @@ function bindTimer(){
   $$('[data-sw]',root).forEach(b=>b.addEventListener('click',()=>{
     if(state.timer.active)return;
     state.timer.title=b.dataset.sw; save(); renderTimer();
+  }));
+  const customInp=$('#customMin',root);
+  const applyCustom=()=>{
+    if(state.timer.active)return;
+    const sec=parseCustomSec(customInp?.value);
+    if(!sec||sec<10){toast('Enter a valid time (e.g. 45 or 1:30)');return}
+    state.timer.targetSec=clamp(sec,10,720*60);
+    save(); renderTimer();
+  };
+  customInp?.addEventListener('input',()=>{
+    if(state.timer.active)return;
+    const sec=parseCustomSec(customInp.value);
+    if(!sec||sec<10)return;
+    state.timer.targetSec=clamp(sec,10,720*60);
+    const rt=$('#ringTime'), rl=$('#ringLabel'), rf=$('#ringFill');
+    if(rt)rt.textContent=clock(state.timer.targetSec);
+    if(rl)rl.textContent=state.timer.targetSec>=60?`${Math.round(state.timer.targetSec/60)} min`:`${Math.round(state.timer.targetSec)} sec`;
+    if(rf)rf.setAttribute('stroke-dashoffset',282.74);
+  });
+  customInp?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyCustom()}});
+  customInp?.addEventListener('change',applyCustom);
+  $('#customSet',root)?.addEventListener('click',applyCustom);
+  $$('[data-addmin]',root).forEach(btn=>btn.addEventListener('click',()=>{
+    if(state.timer.active)return;
+    const cur=Math.round(state.timer.targetSec/60)||state.settings.focusMin;
+    state.timer.targetSec=clamp((cur+ +btn.dataset.addmin)*60,60,720*60);
+    save(); renderTimer();
   }));
 }
 
