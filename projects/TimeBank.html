@@ -336,47 +336,66 @@ const ldate=d=>d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',mont
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2400)}
 
 /* ============ ALERTS ============ */
-let audioCtx=null;
+let beepAudio=null, audioUnlocked=false;
+
+function makeBeepWav(freq=880,durMs=250){
+  const sr=22050, n=Math.floor(sr*durMs/1000);
+  const buf=new ArrayBuffer(44+n*2), dv=new DataView(buf);
+  const ws=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))};
+  ws(0,'RIFF'); dv.setUint32(4,36+n*2,true); ws(8,'WAVE');
+  ws(12,'fmt '); dv.setUint32(16,16,true); dv.setUint16(20,1,true);
+  dv.setUint16(22,1,true); dv.setUint32(24,sr,true); dv.setUint32(28,sr*2,true);
+  dv.setUint16(32,2,true); dv.setUint16(34,16,true);
+  ws(36,'data'); dv.setUint32(40,n*2,true);
+  const dur=durMs/1000;
+  for(let i=0;i<n;i++){
+    const t=i/sr;
+    let env=1;
+    if(t<0.01)env=t/0.01;
+    if(t>dur-0.05)env=Math.max(0,(dur-t)/0.05);
+    dv.setInt16(44+i*2,Math.max(-1,Math.min(1,Math.sin(2*Math.PI*freq*t)*0.5*env))*32767,true);
+  }
+  return buf;
+}
+
+function initBeep(){
+  if(beepAudio)return beepAudio;
+  const blob=new Blob([makeBeepWav()],{type:'audio/wav'});
+  beepAudio=new Audio(URL.createObjectURL(blob));
+  beepAudio.preload='auto';
+  return beepAudio;
+}
 
 function unlockAudio(){
-  try{
-    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-    if(audioCtx.state==='suspended') audioCtx.resume();
-  }catch{}
+  if(audioUnlocked)return;
+  const a=initBeep();
+  const p=a.play();
+  if(p&&p.then)p.then(()=>{audioUnlocked=true;a.pause();a.currentTime=0}).catch(()=>{});
 }
 
 function playBeep(){
-  try{
-    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-    if(audioCtx.state==='suspended') audioCtx.resume();
-    const now=audioCtx.currentTime;
-    for(let i=0;i<3;i++){
-      const o=audioCtx.createOscillator();
-      const g=audioCtx.createGain();
-      o.connect(g); g.connect(audioCtx.destination);
-      o.type='sine';
-      o.frequency.value=880;
-      const t0=now+i*0.35;
-      g.gain.setValueAtTime(0.0001,t0);
-      g.gain.exponentialRampToValueAtTime(0.35,t0+0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001,t0+0.3);
-      o.start(t0);
-      o.stop(t0+0.35);
-    }
-  }catch(e){console.warn('beep failed',e)}
+  const a=initBeep();
+  audioUnlocked=true;
+  const go=()=>{a.currentTime=0;return a.play()};
+  go().catch(e=>console.warn('beep blocked:',e));
+  setTimeout(()=>go().catch(()=>{}),350);
+  setTimeout(()=>go().catch(()=>{}),700);
 }
 
 function notifyTimer(title){
-  if(!('Notification' in window)) return;
-  if(Notification.permission!=='granted') return;
+  if(!('Notification' in window)){console.warn('Notification API unavailable');return}
+  if(Notification.permission!=='granted'){console.warn('Notification permission:',Notification.permission);return}
   try{
-    new Notification('TimeBank — timer done',{
-      body:title||'Your focus session ended',
+    const n=new Notification('⏰ TimeBank — timer done',{
+      body:(title||'Focus session')+' — click to open',
       tag:'timebank-timer',
       requireInteraction:true,
     });
-  }catch{}
+    n.onclick=()=>{window.focus();n.close()};
+  }catch(e){console.warn('Notification failed:',e)}
 }
+
+document.addEventListener('click',unlockAudio);
 
 /* ============ CONSTANTS ============ */
 const KEY='timebank.v1';
@@ -408,7 +427,7 @@ const SYN={
   chores:['chore','chores','clean','cleaning','dishes','laundry','tidy','vacuum'],
   rest:['rest','relax','break','nap','sleep','chill'],
 };
-const IDLE={active:false,mode:'countdown',title:'',categoryId:'other',blockId:null,dateKey:'',atMin:0,targetSec:1500,accumulatedMs:0,runningSince:null};
+const IDLE={active:false,mode:'countdown',title:'',categoryId:'other',blockId:null,dateKey:'',atMin:0,targetSec:1500,accumulatedMs:0,runningSince:null,ended:false,endedAt:0};
 const HOUR_PX=44;
 
 /* ============ STATE ============ */
@@ -760,7 +779,7 @@ function renderTimer(){
   const blk=t.blockId?state.blocks.find(b=>b.id===t.blockId):null;
   const title=t.title||(blk?blk.title:'');
   const opts=state.categories.map(c=>`<option value="${c.id}" ${t.categoryId===c.id?'selected':''}>${c.emoji} ${esc(c.name)}</option>`).join('');
-  const lbl=isCd?(t.active?(t.runningSince?'Focusing':'Paused'):`${Math.round(t.targetSec/60)} min`):(t.active?(t.runningSince?'Running':'Paused'):'Stopwatch');
+  const lbl=isCd?(t.active?(t.runningSince?'Focusing':(t.ended?"Time's up":'Paused')):`${Math.round(t.targetSec/60)} min`):(t.active?(t.runningSince?'Running':'Paused'):'Stopwatch');
 
   $('#t-timer').innerHTML=`
   <div class="tg">
@@ -780,12 +799,14 @@ function renderTimer(){
           <div class="rlb" id="ringLabel">${lbl}</div>
         </div>
       </div>
-      <div class="tctrl">
+      ${t.ended?`
+      <div class="tctrl" style="font-size:20px;font-weight:700;color:rgb(var(--ac));padding:8px 0">⏰ Time's up!</div>
+      `:`<div class="tctrl">
         ${!t.active?`<button class="tbn pri" data-act="tstart"><svg class="i"><use href="#i-play"/></svg>Start</button>`:`
           <button class="tbn sm" data-act="tminus">−5m</button>
           <button class="tbn pri" data-act="tpause">${t.runningSince?`<svg class="i"><use href="#i-pause"/></svg>Pause`:`<svg class="i"><use href="#i-play"/></svg>Resume`}</button>
           <button class="tbn sm" data-act="tplus">+5m</button>`}
-      </div>
+      </div>`}
       ${t.active?`<button class="tbn" style="width:100%;max-width:280px" data-act="tfinish">✓ Finish &amp; deposit</button><button class="lk" data-act="tcancel">Cancel session</button>`:''}
       <p class="hk">Space pause · Enter finish · +/− adjust 5m</p>
     </div>
@@ -851,7 +872,7 @@ function startTimer({mode,title,categoryId,blockId=null,targetSec=0}){
   state.timer={active:true,mode,title,categoryId:categoryId||'other',blockId,
     dateKey:today(),atMin:n.getHours()*60+n.getMinutes(),
     targetSec:mode==='countdown'?(targetSec||state.settings.focusMin*60):0,
-    accumulatedMs:0,runningSince:Date.now()};
+    accumulatedMs:0,runningSince:Date.now(),ended:false,endedAt:0};
   save();
   unlockAudio();
   if(mode==='countdown'&&'Notification' in window&&Notification.permission==='default'){
@@ -897,12 +918,25 @@ function tick(){
   const rf=$('#ringFill'); if(rf)rf.setAttribute('stroke-dashoffset',282.74*(1-prog));
   if(isCd&&el>=t.targetSec&&t.runningSince){
     pauseTimer();
-    playBeep();
-    notifyTimer(t.title||'Focus session');
+    state.timer.ended=true;
+    state.timer.endedAt=Date.now();
+    save();
+    try{playBeep()}catch(e){console.warn('beep err',e)}
+    try{notifyTimer(t.title||'Focus session')}catch(e){console.warn('notify err',e)}
     toast("⏰ Time's up!");
     renderTimer();
   }
 }
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible')return;
+  const t=state.timer;
+  if(!t||!t.active||!t.ended)return;
+  const since=Date.now()-(t.endedAt||0);
+  if(since>5000&&since<60000){
+    try{playBeep()}catch(e){}
+  }
+});
 
 /* ============ RENDER: RECAP ============ */
 function renderRecap(){
@@ -1258,6 +1292,12 @@ function openSettings(){
     <div class="sr"><div><div class="lbl">Break length</div><div class="sub">Minutes per break</div></div>
       <input type="number" id="setBreak" min="1" max="30" step="1" value="${s.breakMin}" style="width:80px;padding:8px;border-radius:8px;background:rgb(var(--s2));border:1px solid rgb(var(--bd));text-align:center">
     </div>
+    <div class="sr"><div><div class="lbl">Test alerts</div><div class="sub">Check sound and notifications</div></div>
+      <div style="display:flex;gap:6px">
+        <button class="bs" style="width:auto;padding:6px 10px;font-size:12px" id="testSound">🔔 Sound</button>
+        <button class="bs" style="width:auto;padding:6px 10px;font-size:12px" id="testNotif">💬 Notify</button>
+      </div>
+    </div>
     <div class="sr"><div><div class="lbl">Reminders</div><div class="sub">Notify when a block is about to start (works while app is open)</div></div>
       <div class="tg2" id="setReminders"></div>
     </div>
@@ -1307,6 +1347,15 @@ function openSettings(){
     });
     $('#setReminders',bd).addEventListener('click',()=>{
       s.remindersEnabled=!s.remindersEnabled; save(); setToggle($('#setReminders',bd),s.remindersEnabled);
+    });
+    $('#testSound',bd).addEventListener('click',()=>{unlockAudio();setTimeout(playBeep,120)});
+    $('#testNotif',bd).addEventListener('click',()=>{
+      if(!('Notification' in window)){toast('Notifications not supported');return}
+      if(Notification.permission==='granted'){notifyTimer('Test notification');return}
+      Notification.requestPermission().then(p=>{
+        if(p==='granted')notifyTimer('Test notification');
+        else toast('Notification permission denied');
+      }).catch(()=>toast('Permission request failed'));
     });
     const bindNum=(id,key,min,max)=>{
       $(id,bd).addEventListener('change',e=>{
