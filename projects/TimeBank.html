@@ -325,6 +325,7 @@ const fk=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const today=()=>dk(new Date());
 const addD=(d,n)=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x};
 const kadd=(k,n)=>dk(addD(fk(k),n));
+const nowHHMM=()=>{const n=new Date();return pad(n.getHours())+':'+pad(n.getMinutes())};
 const wd=k=>fk(k).getDay();
 const mod=s=>{const[h,m]=(s||'0:0').split(':').map(Number);return(h||0)*60+(m||0)};
 const hhmm=m=>{m=((Math.round(m)%1440)+1440)%1440;return`${pad(m/60|0)}:${pad(m%60)}`};
@@ -568,7 +569,7 @@ function parseQuick(s,now=new Date()){
   let title=w.replace(/\s+/g,' ').replace(/^[\s,.\-–—:]+|[\s,.\-–—:]+$/g,'').trim();
   if(title)title=title[0].toUpperCase()+title.slice(1);
   if(!title)title='Untitled block';
-  if(!st)st=dk(dt)===dk(t0)?hhmm(Math.min(Math.ceil((now.getHours()*60+now.getMinutes()+15)/30)*30,23*60+30)):'09:00';
+  if(!st)st=dk(dt)===dk(t0)?nowHHMM():'09:00';
   if(dm===null)dm=state.settings.defaultDuration;
   return{title,dateKey:dk(dt),start:st,durationMin:clamp(dm,5,720),categoryId:cid||'other'};
 }
@@ -1013,7 +1014,12 @@ function openQuickAdd(opts={}){
     <div class="fld"><label>Title</label><input id="qaTitle" placeholder="Block title"></div>
     <div class="fr">
       <div class="fld"><label>Date</label><input type="date" id="qaDate" value="${opts.date||viewDate}"></div>
-      <div class="fld"><label>Start time</label><input type="time" id="qaStart" value="${opts.start||'09:00'}"></div>
+      <div class="fld"><label>Start time</label>
+        <div style="display:flex;gap:8px">
+          <input type="time" id="qaStart" value="${opts.start||nowHHMM()}" style="flex:1">
+          <button class="bs" id="qaNow" type="button" style="width:auto;padding:10px 14px;font-size:13px">Now</button>
+        </div>
+      </div>
     </div>
     <div class="fr">
       <div class="fld"><label>Duration (min)</label><input type="number" id="qaDuration" min="5" step="5" value="${state.settings.defaultDuration}"></div>
@@ -1030,6 +1036,7 @@ function openQuickAdd(opts={}){
     <button class="bs" id="qaLogPast">Log something I already did →</button>
   `, b=>{
     let repeat=0;
+    $('#qaNow',b).addEventListener('click',()=>{$('#qaStart',b).value=nowHHMM()});
     const preview=()=>{
       const v=$('#qaInput',b).value.trim();
       if(!v){$('#qaPreview',b).innerHTML='';return}
@@ -1079,7 +1086,12 @@ function openLogPast(){
     </div>
     <div class="fr">
       <div class="fld"><label>Duration (min)</label><input type="number" id="lpDuration" min="1" step="5" value="30"></div>
-      <div class="fld"><label>Start time (optional)</label><input type="time" id="lpStart"></div>
+      <div class="fld"><label>Start time (optional)</label>
+        <div style="display:flex;gap:8px">
+          <input type="time" id="lpStart" value="${nowHHMM()}" style="flex:1">
+          <button class="bs" id="lpNow" type="button" style="width:auto;padding:10px 14px;font-size:13px">Now</button>
+        </div>
+      </div>
     </div>
     <div class="fld"><label>How did it feel? (optional)</label>
       <div class="eg" id="lpEnergy">
@@ -1089,6 +1101,7 @@ function openLogPast(){
     <button class="bp" id="lpSave">Save deposit</button>
   `, b=>{
     let energy=null;
+    $('#lpNow',b).addEventListener('click',()=>{$('#lpStart',b).value=nowHHMM()});
     $$('#lpEnergy .eb',b).forEach(btn=>btn.addEventListener('click',()=>{
       energy=btn.dataset.energy;
       $$('#lpEnergy .eb',b).forEach(x=>x.style.borderColor=x===btn?'rgb(var(--ac))':'transparent');
@@ -1582,10 +1595,10 @@ document.addEventListener('click',e=>{
       case 'dark':state.settings.theme=state.settings.theme==='dark'?'light':'dark';applyTheme();save();return;
       case 'settings':openSettings();return;
       case 'sched':openSchedule();return;
-      case 'sched-jump':{
-        viewDate=act.dataset.date;
-        closeSheet();
-        switchTab('today');
+      case 'sched-open':{
+        const type=act.dataset.type;
+        if(type==='deposit')openDeposit(act.dataset.id);
+        else openBlock(act.dataset.id);
         return;
       }
       case 'fab':openQuickAdd();return;
@@ -1676,48 +1689,35 @@ setInterval(()=>{
 
 /* ============ INIT ============ */
 function scheduleHtml(){
-  const todayK=today(), cutoff=kadd(todayK,-7);
+  const dk=viewDate, wd0=wd(dk);
   const items=[];
 
   for(const b of state.blocks){
-    const cat=catOf(b.categoryId);
-    if(b.repeatDays&&b.repeatDays.length){
-      for(let i=0;i<14;i++){
-        const k=kadd(todayK,i);
-        if(b.repeatDays.includes(wd(k))){
-          items.push({date:k,start:b.start,title:b.title,cat,recurring:true});
-          break;
-        }
-      }
-    }else if(b.date>=cutoff){
-      items.push({date:b.date,start:b.start,title:b.title,cat});
-    }
+    const recurring=!!(b.repeatDays&&b.repeatDays.length);
+    const match=recurring?b.repeatDays.includes(wd0):b.date===dk;
+    if(!match)continue;
+    items.push({id:b.id,type:'block',start:b.start,title:b.title,cat:catOf(b.categoryId),recurring});
   }
   for(const s of state.sessions){
-    if(s.date<cutoff)continue;
-    const cat=catOf(s.categoryId);
-    const startStr=(s.atMin!==null&&s.atMin!==undefined)?hhmm(s.atMin):'00:00';
-    items.push({date:s.date,start:startStr,title:s.title,cat,deposit:true});
+    if(s.date!==dk)continue;
+    const st=(s.atMin!==null&&s.atMin!==undefined)?hhmm(s.atMin):'00:00';
+    items.push({id:s.id,type:'deposit',start:st,title:s.title,cat:catOf(s.categoryId),deposit:true});
   }
 
-  items.sort((a,b)=>a.date.localeCompare(b.date)||mod(a.start)-mod(b.start));
-  if(!items.length)return '<div class="sched-empty">Nothing scheduled yet.</div>';
+  items.sort((a,b)=>mod(a.start)-mod(b.start));
 
-  const groups={};
-  for(const it of items)(groups[it.date]=groups[it.date]||[]).push(it);
+  const isT=dk===today();
+  const lbl=isT?'Today':ldate(fk(dk));
+  if(!items.length)return `<div class="sched-date">${lbl}</div><div class="sched-empty">Nothing on this day.</div>`;
 
-  let html='';
-  for(const d of Object.keys(groups).sort()){
-    const dt=fk(d), isT=d===todayK;
-    const lbl=isT?'Today':dt.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
-    html+=`<div class="sched-date">${lbl}</div>`;
-    for(const it of groups[d]){
-      html+=`<div class="sched-item ${it.recurring?'recurring':''} ${it.deposit?'deposit':''} ${isT?'today':''}" data-act="sched-jump" data-date="${it.date}">
-        <span class="dot" style="background:${it.cat.color}"></span>
-        <span class="time">${t12(it.start)}</span>
-        <span class="title">${esc(it.title)}</span>
-      </div>`;
-    }
+  let html=`<div class="sched-date">${lbl}</div>`;
+  for(const it of items){
+    html+=`<div class="sched-item ${it.recurring?'recurring':''} ${it.deposit?'deposit':''} ${isT?'today':''}"
+      data-act="sched-open" data-type="${it.type}" data-id="${it.id}">
+      <span class="dot" style="background:${it.cat.color}"></span>
+      <span class="time">${t12(it.start)}</span>
+      <span class="title">${esc(it.title)}</span>
+    </div>`;
   }
   return html;
 }
