@@ -465,6 +465,56 @@ const SYN={
   chores:['chore','chores','clean','cleaning','dishes','laundry','tidy','vacuum'],
   rest:['rest','relax','break','nap','sleep','chill'],
 };
+const normWord=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+function lev(a,b){
+  const m=a.length,n=b.length,dp=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);
+  for(let j=0;j<=n;j++)dp[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)
+    dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return dp[m][n];
+}
+function extractCategory(text){
+  for(const c of state.categories){
+    const names=[c.name,...(SYN[c.id]||[])];
+    for(const nm of names){
+      const phrase=nm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+');
+      const re=new RegExp(`(^|[^a-z0-9])(${phrase})(?=$|[^a-z0-9])`,'i');
+      if(re.test(text)){
+        const cleaned=text.replace(re,(m,p1)=>p1+' ').replace(/\s+/g,' ').trim();
+        return{cid:c.id,text:cleaned.length>=2?' '+cleaned+' ':' '};
+      }
+    }
+  }
+  const toks=text.trim().split(/\s+/);
+  for(let i=0;i<toks.length;i++){
+    const variants=[{word:toks[i],count:1}];
+    if(i+1<toks.length)variants.push({word:toks[i]+toks[i+1],count:2});
+    for(const variant of variants){
+      const wn=normWord(variant.word);
+      if(wn.length<3)continue;
+      let best=null;
+      for(const c of state.categories){
+        const names=[c.name,...(SYN[c.id]||[])];
+        for(const nm of names){
+          const nn=normWord(nm);
+          if(nn.length<3)continue;
+          const dist=lev(wn,nn);
+          const maxD=nn.length>=7?2:nn.length>=5?1:0;
+          const prefix=Math.min(wn.length,nn.length)>=4&&(wn.startsWith(nn)||nn.startsWith(wn))&&Math.abs(wn.length-nn.length)<=2;
+          if(wn===nn||(maxD>0&&dist<=maxD)||prefix){
+            const score=dist-(prefix?0.5:0);
+            if(!best||score<best.score)best={cid:c.id,score,index:i,count:variant.count};
+          }
+        }
+      }
+      if(best){
+        const rest=toks.filter((_,j)=>j<best.index||j>=best.index+best.count).join(' ').trim();
+        return{cid:best.cid,text:rest.length>=2?' '+rest+' ':' '};
+      }
+    }
+  }
+  return{cid:null,text};
+}
 const IDLE={active:false,mode:'countdown',title:'',categoryId:'other',blockId:null,dateKey:'',atMin:0,targetSec:1500,accumulatedMs:0,runningSince:null,ended:false,endedAt:0};
 const HOUR_PX=44;
 
@@ -541,7 +591,7 @@ function seed(){
 const blocksFor=k=>state.blocks.filter(b=>b.repeatDays?.length?b.repeatDays.includes(wd(k)):b.date===k).sort((a,b)=>mod(a.start)-mod(b.start));
 const plannedFor=k=>blocksFor(k).filter(b=>!b.logged).reduce((s,b)=>s+b.durationMin,0);
 const actualFor=k=>{
-  const sessions=state.sessions.filter(s=>s.date===k);
+  const sessions=state.sessions.filter(s=>s.date===k&&!s.focusOnly);
   let total=sessions.reduce((sum,x)=>sum+x.minutes,0);
   const covered=new Set(sessions.filter(s=>s.blockId).map(s=>s.blockId));
   for(const [ck,c] of Object.entries(state.completions)){
@@ -555,7 +605,7 @@ const isDone=(id,k)=>!!state.completions[ckey(id,k)]?.done;
 const catOf=id=>state.categories.find(c=>c.id===id)||state.categories.find(c=>c.id==='other')||state.categories[0]||{id:'other',name:'Other',color:'#64748b',emoji:'✨'};
 
 /* ============ GAMIFICATION ============ */
-const xp=()=>Math.round(state.sessions.reduce((s,x)=>s+x.minutes,0)/6)+Object.values(state.completions).filter(c=>c.done).length*8;
+const xp=()=>Math.round(state.sessions.filter(s=>!s.focusOnly).reduce((sum,s)=>sum+s.minutes,0)/6)+Object.values(state.completions).filter(c=>c.done).length*8;
 const stageIdx=x=>{let i=0;STAGES.forEach((s,j)=>{if(x>=s.min)i=j});return i};
 const stageProg=x=>{const i=stageIdx(x),c=STAGES[i].min,n=STAGES[i+1]?.min??c+200;return n===c?1:clamp((x-c)/(n-c),0,1)};
 
@@ -592,17 +642,8 @@ function parseQuick(s,now=new Date()){
     if(d<t0)d.setFullYear(t0.getFullYear()+1); if(!isNaN(d))dt=d;
   }
   if(!dt)dt=t0;
-  for(const c of state.categories){
-    const re=new RegExp(`\\b${c.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\b`,'i');
-    if(re.test(w)){const cd=w.replace(re,' ').trim();if(cd.length>=2)w=cd;cid=c.id;break}
-  }
-  if(!cid){
-    const lo=w.toLowerCase();
-    outer: for(const[id,ws]of Object.entries(SYN)){
-      if(!state.categories.some(c=>c.id===id))continue;
-      for(const x of ws)if(new RegExp(`\\b${x}\\b`,'i').test(lo)){cid=id;break outer}
-    }
-  }
+  const catMatch=extractCategory(w);
+  if(catMatch.cid){cid=catMatch.cid;w=catMatch.text;}
   let title=w.replace(/\s+/g,' ').replace(/^[\s,.\-–—:]+|[\s,.\-–—:]+$/g,'').trim();
   if(title)title=title[0].toUpperCase()+title.slice(1);
   if(!title)title='Untitled block';
@@ -637,7 +678,7 @@ function applyTheme(){
 function renderToday(){
   const tk=viewDate, isToday=tk===today();
   const bl=blocksFor(tk), act=actualFor(tk), done=bl.filter(b=>isDone(b.id,tk)).length, x=xp(), si=stageIdx(x);
-  const hasDeposits=state.sessions.some(s=>s.date===tk);
+  const hasDeposits=state.sessions.some(s=>s.date===tk&&!s.focusOnly);
   const dObj=fk(tk);
   const nowMin=new Date().getHours()*60+new Date().getMinutes();
   const overdue=isToday?bl.filter(b=>!isDone(b.id,tk)&&mod(b.start)+b.durationMin<=nowMin):[];
@@ -706,7 +747,7 @@ function rightNow(bl,tk,overdue){
 
 function renderTimeline(bl,tk){
   const SH=state.settings.dayStartHour, EH=state.settings.dayEndHour, totalH=(EH-SH)*HOUR_PX;
-  const deposits=state.sessions.filter(s=>s.date===tk);
+  const deposits=state.sessions.filter(s=>s.date===tk&&!s.focusOnly);
   const items=[];
   for(const b of bl){
     items.push({kind:'block',start:mod(b.start),dur:b.durationMin,cat:catOf(b.categoryId),
@@ -889,7 +930,7 @@ function renderTimer(){
 }
 
 function renderRecent(){
-  const rec=[...state.sessions].sort((a,b)=>b.createdAt-a.createdAt).slice(0,5);
+  const rec=[...state.sessions].filter(s=>!s.focusOnly).sort((a,b)=>b.createdAt-a.createdAt).slice(0,5);
   if(!rec.length)return `<p class="mu sm" style="margin:0">No deposits yet. Start one to see it here.</p>`;
   return rec.map(s=>{
     const c=catOf(s.categoryId), e=s.energy?ENERGY[s.energy]:null;
@@ -944,12 +985,13 @@ function bindTimer(){
   }));
 }
 
-function startTimer({mode,title,categoryId,blockId=null,targetSec=0}){
+function startTimer({mode,title,categoryId,blockId=null,targetSec=0,focusOnly=false}){
   const n=new Date();
+  const isFocus=focusOnly||(!blockId&&String(title||'').trim().toLowerCase()==='focus session');
   state.timer={active:true,mode,title,categoryId:categoryId||'other',blockId,
     dateKey:today(),atMin:n.getHours()*60+n.getMinutes(),
     targetSec:mode==='countdown'?(targetSec||state.settings.focusMin*60):0,
-    accumulatedMs:0,runningSince:Date.now(),ended:false,endedAt:0};
+    accumulatedMs:0,runningSince:Date.now(),ended:false,endedAt:0,focusOnly:isFocus};
   save();
   unlockAudio();
   if(mode==='countdown'&&'Notification' in window&&Notification.permission==='default'){
@@ -971,11 +1013,27 @@ function finishTimer(){
   const ms=elapsedMs();
   if(t.runningSince)pauseTimer();
   const mins=Math.max(1,Math.round(ms/60000));
-  const s={id:uid(),title:t.title||'Untitled session',categoryId:t.categoryId,date:today(),
+  const tk=today();
+
+  if(t.focusOnly||(!t.blockId&&String(t.title||'').trim().toLowerCase()==='focus session')){
+    state.timer={...IDLE};
+    save();renderTimer();renderToday();renderRecap();
+    toast('Focus session done');
+    return null;
+  }
+
+  if(t.blockId){
+    state.completions[ckey(t.blockId,tk)]={done:true,minutes:mins};
+    state.timer={...IDLE};
+    save();renderTimer();renderToday();renderRecap();
+    toast('Block marked done');
+    return null;
+  }
+
+  const s={id:uid(),title:t.title||'Untitled session',categoryId:t.categoryId,date:tk,
     minutes:mins,energy:null,source:t.mode==='countdown'?'timer':'stopwatch',
-    atMin:t.atMin,createdAt:Date.now(),blockId:t.blockId||null};
+    atMin:t.atMin,createdAt:Date.now(),blockId:null};
   state.sessions.push(s);
-  if(t.blockId){state.completions[ckey(t.blockId,today())]={done:true,minutes:mins}}
   state.timer={...IDLE};
   save();
   renderTimer();renderToday();renderRecap();
@@ -1031,7 +1089,7 @@ function renderRecap(){
   const barRow=(label,val,cls)=>`<div class="cr"><div class="cl">${label}</div><div class="cbw"><div class="cb ${cls}" style="width:${clamp(val/maxDay*100,0,100)}%">${dur(val)}</div></div></div>`;
 
   const catTotals={};
-  for(const k of days)for(const s of state.sessions.filter(x=>x.date===k)){
+  for(const k of days)for(const s of state.sessions.filter(x=>x.date===k&&!x.focusOnly)){
     catTotals[s.categoryId]=(catTotals[s.categoryId]||0)+s.minutes;
   }
   const totalCat=Object.values(catTotals).reduce((a,b)=>a+b,0)||1;
@@ -1133,10 +1191,10 @@ function openQuickAdd(opts={}){
       repeat=+btn.dataset.repeat;
       $$('#qaRepeat .pc',b).forEach(x=>x.classList.toggle('on',x===btn));
     }));
-    $('#qaSave',b).addEventListener('click',()=>{
+    const doSave=()=>{
       const title=$('#qaTitle',b).value.trim()||'Untitled block';
       const date=$('#qaDate',b).value||viewDate;
-      const start=$('#qaStart',b).value||'09:00';
+      const start=$('#qaStart',b).value||nowHHMM();
       const durationMin=clamp(+$('#qaDuration',b).value||60,5,720);
       const categoryId=$('#qaCategory',b).value||'other';
       let repeatDays=[];
@@ -1146,6 +1204,17 @@ function openQuickAdd(opts={}){
       state.blocks.push({id:uid(),title,date,start,durationMin,categoryId,subtasks:[],repeatDays});
       save();closeSheet();renderToday();renderRecap();
       toast('Block added');
+    };
+    $('#qaSave',b).addEventListener('click',doSave);
+    ['#qaInput','#qaTitle','#qaDate','#qaStart','#qaDuration','#qaCategory'].forEach(sel=>{
+      const el=$(sel,b); if(!el)return;
+      el.addEventListener('keydown',e=>{
+        if(e.key==='Enter'){
+          e.preventDefault();
+          if(sel==='#qaInput')preview();
+          doSave();
+        }
+      });
     });
     $('#qaLogPast',b).addEventListener('click',()=>{closeSheet();openLogPast()});
   });
@@ -1488,7 +1557,7 @@ function openCategories(){
   sheet('Categories',`
     <div id="catList">
       ${cats.map(c=>{
-        const n=state.blocks.filter(b=>b.categoryId===c.id).length + state.sessions.filter(s=>s.categoryId===c.id).length;
+        const n=state.blocks.filter(b=>b.categoryId===c.id).length + state.sessions.filter(s=>s.categoryId===c.id&&!s.focusOnly).length;
         return `<div class="sr">
           <div style="display:flex;align-items:center;gap:10px;min-width:0">
             <span style="font-size:20px">${c.emoji}</span>
@@ -1535,7 +1604,7 @@ function openCatDelete(id){
   const c=state.categories.find(x=>x.id===id); if(!c)return;
   const fallback=state.categories.filter(x=>x.id!==id);
   const usedBlocks=state.blocks.filter(b=>b.categoryId===id).length;
-  const usedSessions=state.sessions.filter(s=>s.categoryId===id).length;
+  const usedSessions=state.sessions.filter(s=>s.categoryId===id&&!s.focusOnly).length;
   const total=usedBlocks+usedSessions;
   const fbOpts=fallback.map(x=>`<option value="${x.id}">${x.emoji} ${esc(x.name)}</option>`).join('');
   sheet('Move things first',`
@@ -1686,7 +1755,8 @@ document.addEventListener('click',e=>{
       case 'countdown':openCountdown(id);return;
       case 'addcd':openCountdown(null);return;
       case 'quickfocus':{
-        startTimer({mode:'countdown',title:'Focus session',categoryId:'other',targetSec:state.settings.focusMin*60});
+        startTimer({mode:'countdown',title:'Focus session',categoryId:'other',
+          targetSec:state.settings.focusMin*60,focusOnly:true});
         switchTab('timer');return;
       }
       case 'savetpl':saveDayTemplate();return;
@@ -1775,7 +1845,7 @@ function scheduleHtml(){
     items.push({id:b.id,type:'block',start:b.start,title:b.title,cat:catOf(b.categoryId),recurring});
   }
   for(const s of state.sessions){
-    if(s.date!==dk)continue;
+    if(s.date!==dk||s.focusOnly)continue;
     const st=(s.atMin!==null&&s.atMin!==undefined)?hhmm(s.atMin):'00:00';
     items.push({id:s.id,type:'deposit',start:st,title:s.title,cat:catOf(s.categoryId),deposit:true});
   }
