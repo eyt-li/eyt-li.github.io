@@ -250,6 +250,15 @@ svg.i{width:20px;height:20px;flex-shrink:0}
 .cchip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;color:#fff;margin:0 6px 6px 0;cursor:pointer}
 .toast{position:fixed;bottom:120px;left:50%;transform:translateX(-50%);background:rgb(var(--tx));color:rgb(var(--bg));padding:12px 20px;border-radius:999px;font-size:13px;font-weight:600;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:90vw;text-align:center;animation:su .2s ease-out}
 @media(min-width:768px){.toast{bottom:32px}}
+.mentor-card{display:flex;gap:12px;padding:12px 14px;border-radius:12px;background:rgb(var(--s2));margin-bottom:10px;border-left:3px solid rgb(var(--ac))}
+.mentor-card.warn{border-left-color:#f59e0b}
+.mentor-card.good{border-left-color:#10b981}
+.mentor-card.tip{border-left-color:rgb(var(--ac))}
+.mentor-card.info{border-left-color:rgb(var(--mu))}
+.mentor-card .em{font-size:22px;flex-shrink:0;line-height:1}
+.mentor-card .ttl{font-size:13px;font-weight:700;margin-bottom:3px}
+.mentor-card .body{font-size:13px;color:rgb(var(--mu));line-height:1.45}
+  
 </style>
 </head>
 <body>
@@ -608,7 +617,160 @@ const catOf=id=>state.categories.find(c=>c.id===id)||state.categories.find(c=>c.
 const xp=()=>Math.round(state.sessions.filter(s=>!s.focusOnly).reduce((sum,s)=>sum+s.minutes,0)/6)+Object.values(state.completions).filter(c=>c.done).length*8;
 const stageIdx=x=>{let i=0;STAGES.forEach((s,j)=>{if(x>=s.min)i=j});return i};
 const stageProg=x=>{const i=stageIdx(x),c=STAGES[i].min,n=STAGES[i+1]?.min??c+200;return n===c?1:clamp((x-c)/(n-c),0,1)};
+  
+/* ============ MENTOR ============ */
+const GENERAL_TIPS=[
+  'Batch small tasks — 3×15m sticks better than 1×45m.',
+  'Start with the smallest subtask just to build momentum.',
+  'Stuck >10 min? Write down the exact question and move on.',
+  'Schedule the hardest subject when your energy is highest.',
+  'Leave a 10-min gap between blocks — back-to-back plans slip.',
+  'Mark a block done even if partial — tracking beats perfection.',
+  'Review tomorrow\'s plan tonight so morning starts clean.',
+  'One focus session before lunch makes the rest easier.',
+];
 
+function weekWindow(){
+  const ws=state.settings.weekStart, n=new Date();
+  const off=(n.getDay()-ws+7)%7, start=addD(n,-off);
+  return {days:Array.from({length:7},(_,i)=>dk(addD(start,i)))};
+}
+
+function computeMentorStats(){
+  const {days}=weekWindow(), tk=today();
+  let plannedTotal=0, actualTotal=0, doneBlocks=0, totalBlocks=0;
+  const catPlanned={}, catActual={}, hourBuckets={morning:0,afternoon:0,evening:0,night:0};
+  let stuckCount=0, energizedCount=0, biggestSession={minutes:0,title:''};
+  const dayHasActivity={};
+
+  for(const k of days){
+    const bl=blocksFor(k);
+    plannedTotal+=plannedFor(k);
+    actualTotal+=actualFor(k);
+    dayHasActivity[k]=actualFor(k)>0;
+    totalBlocks+=bl.length;
+
+    for(const b of bl){
+      catPlanned[b.categoryId]=(catPlanned[b.categoryId]||0)+b.durationMin;
+      if(isDone(b.id,k)) doneBlocks++;
+    }
+    // sessions (excluding focus-only)
+    for(const s of state.sessions.filter(x=>x.date===k&&!x.focusOnly)){
+      catActual[s.categoryId]=(catActual[s.categoryId]||0)+s.minutes;
+      if(s.energy==='stuck') stuckCount++;
+      if(s.energy==='energized') energizedCount++;
+      if(s.minutes>biggestSession.minutes) biggestSession={minutes:s.minutes,title:s.title};
+      if(s.atMin!==null&&s.atMin!==undefined){
+        const hh=s.atMin/60;
+        if(hh>=5&&hh<12) hourBuckets.morning+=s.minutes;
+        else if(hh>=12&&hh<17) hourBuckets.afternoon+=s.minutes;
+        else if(hh>=17&&hh<22) hourBuckets.evening+=s.minutes;
+        else hourBuckets.night+=s.minutes;
+      }
+    }
+    // completion-only minutes (block marked done without a timer)
+    const covered=new Set(state.sessions.filter(x=>x.date===k&&x.blockId).map(x=>x.blockId));
+    for(const [ck,c] of Object.entries(state.completions)){
+      const [bid,date]=ck.split('|');
+      if(date!==k||!c.done||!c.minutes||covered.has(bid))continue;
+      const b=state.blocks.find(x=>x.id===bid);
+      if(b)catActual[b.categoryId]=(catActual[b.categoryId]||0)+c.minutes;
+    }
+  }
+
+  const nowMin=new Date().getHours()*60+new Date().getMinutes();
+  let overdueToday=0;
+  for(const b of blocksFor(tk))
+    if(!isDone(b.id,tk)&&mod(b.start)+b.durationMin<=nowMin) overdueToday++;
+
+  const tomorrowPlanned=plannedFor(kadd(tk,1));
+
+  // Streak: consecutive days with activity ending today
+  let streak=0;
+  for(let i=days.length-1;i>=0;i--){ if(dayHasActivity[days[i]]) streak++; else break; }
+
+  const neglected=[];
+  for(const c of state.categories){
+    const pl=catPlanned[c.id]||0, ac=catActual[c.id]||0;
+    if(pl>0&&ac===0) neglected.push({cat:c,planned:pl});
+  }
+  const bestHour=Object.entries(hourBuckets).sort((a,b)=>b[1]-a[1])[0];
+
+  return {plannedTotal,actualTotal,doneBlocks,totalBlocks,catPlanned,catActual,
+    stuckCount,energizedCount,biggestSession,hourBuckets,bestHour,
+    overdueToday,tomorrowPlanned,streak,neglected,days,
+    hasData:actualTotal>0||plannedTotal>0};
+}
+
+function mentorInsights(){
+  const s=computeMentorStats();
+  const hh=m=>(Math.round(m/60*10)/10)+'h';
+  const out=[];
+
+  if(!s.hasData) return [{emoji:'🦉',tone:'info',title:'Welcome to your mentor',
+    body:'Log a few blocks or start a timer and I\'ll start noticing patterns — when you focus best, where your time goes, and what to tweak.'}];
+
+  if(s.tomorrowPlanned>12*60)
+    out.push({emoji:'⚠️',tone:'warn',title:'Tomorrow looks packed',
+      body:`You have ${hh(s.tomorrowPlanned)} planned. That's ambitious — consider trimming to make room for breaks.`});
+
+  if(s.plannedTotal>120&&s.actualTotal<s.plannedTotal*0.5)
+    out.push({emoji:'🎯',tone:'warn',title:'Plans are running ahead of reality',
+      body:`You planned ${hh(s.plannedTotal)} this week but banked ${hh(s.actualTotal)}. Try smaller blocks — 25–45m tends to stick better than 2h marathons.`});
+
+  if(s.actualTotal>3*60&&!(s.catActual.rest>0))
+    out.push({emoji:'😴',tone:'warn',title:'No rest logged',
+      body:`You've banked ${hh(s.actualTotal)} but haven't logged any rest. Breaks aren't slacking — schedule a wind-down block.`});
+
+  if(s.stuckCount>=2&&s.energizedCount===0)
+    out.push({emoji:'🌀',tone:'warn',title:'Lots of stuck moments',
+      body:`${s.stuckCount} sessions felt "stuck" and none felt energized. Start the next block with the easiest 5-minute piece.`});
+
+  if(s.bestHour&&s.bestHour[1]>30){
+    const lbl={morning:'mornings',afternoon:'afternoons',evening:'evenings',night:'late nights'}[s.bestHour[0]];
+    out.push({emoji:'🌅',tone:'tip',title:`You work best in the ${lbl}`,
+      body:`Most of your banked time lands in the ${lbl}. Put your hardest subject there and protect that slot.`});
+  }
+
+  if(s.neglected.length){
+    const names=s.neglected.slice(0,2).map(n=>n.cat.emoji+' '+n.cat.name).join(' and ');
+    out.push({emoji:'🧩',tone:'tip',title:'Scheduled but not done',
+      body:`${names} had blocks planned this week but zero banked time. Either reschedule them or move them out of the plan.`});
+  }
+
+  if(s.totalBlocks>=4){
+    const rate=Math.round(s.doneBlocks/s.totalBlocks*100);
+    if(rate<50) out.push({emoji:'📉',tone:'tip',title:`${rate}% of blocks completed`,
+      body:`${s.doneBlocks} of ${s.totalBlocks} got done. Try fewer, smaller blocks — easier to keep a streak going.`});
+    else if(rate>=85) out.push({emoji:'🏆',tone:'good',title:`${rate}% completion — nice`,
+      body:`You finished ${s.doneBlocks} of ${s.totalBlocks} blocks this week. That's a strong rhythm.`});
+  }
+
+  if(s.streak>=4)
+    out.push({emoji:'🔥',tone:'good',title:`${s.streak}-day streak`,
+      body:`You've banked time ${s.streak} days in a row. Consistency beats intensity.`});
+
+  if(s.biggestSession.minutes>=45)
+    out.push({emoji:'⏱️',tone:'good',title:`Longest session: ${dur(s.biggestSession.minutes)}`,
+      body:`"${esc(s.biggestSession.title)}" was your biggest focus block this week. If it felt good, protect that slot.`});
+
+  if(s.overdueToday>=2)
+    out.push({emoji:'⏰',tone:'tip',title:`${s.overdueToday} blocks overdue today`,
+      body:'Tap "Reschedule overdue" on Today to shift them forward — or drop them so they don\'t clutter the plan.'});
+
+  if(s.plannedTotal>0&&s.actualTotal>=s.plannedTotal*0.9&&s.actualTotal>60)
+    out.push({emoji:'✅',tone:'good',title:'Right on plan',
+      body:`You banked ${hh(s.actualTotal)} against ${hh(s.plannedTotal)} planned — remarkably aligned.`});
+
+  // Rotating general tip so there's always something helpful
+  const dayOfYear=Math.floor((Date.now()-new Date(new Date().getFullYear(),0,0))/864e5);
+  out.push({emoji:'💡',tone:'info',title:'Tip of the day',
+    body:GENERAL_TIPS[dayOfYear%GENERAL_TIPS.length]});
+
+  const order={warn:0,tip:1,good:2,info:3};
+  out.sort((a,b)=>order[a.tone]-order[b.tone]);
+  return out.slice(0,3);
+}
 /* ============ PARSER ============ */
 function parseQuick(s,now=new Date()){
   let w=' '+s.trim()+' ', m;
@@ -1075,6 +1237,7 @@ document.addEventListener('visibilitychange',()=>{
 
 /* ============ RENDER: RECAP ============ */
 function renderRecap(){
+  
   const ws=state.settings.weekStart;
   const n=new Date();
   const dayOff=(n.getDay()-ws+7)%7;
@@ -1104,7 +1267,23 @@ function renderRecap(){
   const insight=totalActual===0?{em:'🌱',tx:'No deposits yet this week — start a timer to bank your first block.'}
     :totalActual>=totalPlanned?{em:'🎉',tx:`You banked ${dur(totalActual)} this week — ${dur(totalActual-totalPlanned)} more than planned.`}
     :{em:'💡',tx:`You banked ${dur(totalActual)} of ${dur(totalPlanned)} planned — ${dur(totalPlanned-totalActual)} left in the week.`};
-
+$('#t-recap').innerHTML=`
+<div class="g2">
+  <div>
+    <div class="card" style="margin-bottom:16px">
+      <p class="ct">🦉 Mentor</p>
+      ${mentorInsights().map(i=>`
+        <div class="mentor-card ${i.tone}">
+          <div class="em">${i.emoji}</div>
+          <div>
+            <div class="ttl">${i.title}</div>
+            <div class="body">${i.body}</div>
+          </div>
+        </div>`).join('')}
+    </div>
+    <div class="card">
+      <p class="ct">This week · planned vs actual</p>
+      ...
   $('#t-recap').innerHTML=`
   <div class="g2">
     <div>
