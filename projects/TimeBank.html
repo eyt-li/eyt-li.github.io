@@ -1237,7 +1237,6 @@ document.addEventListener('visibilitychange',()=>{
 
 /* ============ RENDER: RECAP ============ */
 function renderRecap(){
-  
   const ws=state.settings.weekStart;
   const n=new Date();
   const dayOff=(n.getDay()-ws+7)%7;
@@ -1267,26 +1266,21 @@ function renderRecap(){
   const insight=totalActual===0?{em:'🌱',tx:'No deposits yet this week — start a timer to bank your first block.'}
     :totalActual>=totalPlanned?{em:'🎉',tx:`You banked ${dur(totalActual)} this week — ${dur(totalActual-totalPlanned)} more than planned.`}
     :{em:'💡',tx:`You banked ${dur(totalActual)} of ${dur(totalPlanned)} planned — ${dur(totalPlanned-totalActual)} left in the week.`};
-$('#t-recap').innerHTML=`
-<div class="g2">
-  <div>
-    <div class="card" style="margin-bottom:16px">
-      <p class="ct">🦉 Mentor</p>
-      ${mentorInsights().map(i=>`
-        <div class="mentor-card ${i.tone}">
-          <div class="em">${i.emoji}</div>
-          <div>
-            <div class="ttl">${i.title}</div>
-            <div class="body">${i.body}</div>
-          </div>
-        </div>`).join('')}
-    </div>
-    <div class="card">
-      <p class="ct">This week · planned vs actual</p>
-      ...
+
   $('#t-recap').innerHTML=`
   <div class="g2">
     <div>
+      <div class="card" style="margin-bottom:16px">
+        <p class="ct">🦉 Mentor</p>
+        ${mentorInsights().map(i=>`
+          <div class="mentor-card ${i.tone}">
+            <div class="em">${i.emoji}</div>
+            <div>
+              <div class="ttl">${i.title}</div>
+              <div class="body">${i.body}</div>
+            </div>
+          </div>`).join('')}
+      </div>
       <div class="card">
         <p class="ct">This week · planned vs actual</p>
         ${rows.map(r=>{
