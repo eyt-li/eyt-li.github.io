@@ -1407,7 +1407,8 @@ function openQuickAdd(opts={}){
     <button class="bs" id="qaLogPast">Log something I already did →</button>
   `, b=>{
     let repeat=0;
-    $('#qaNow',b).addEventListener('click',()=>{$('#qaStart',b).value=nowHHMM()});
+    bindDateField(b,'qaDate');
+
     const preview=()=>{
       const v=$('#qaInput',b).value.trim();
       if(!v){$('#qaPreview',b).innerHTML='';return}
@@ -1423,33 +1424,34 @@ function openQuickAdd(opts={}){
       $('#qaDuration',b).value=p.durationMin;
       $('#qaCategory',b).value=p.categoryId;
     };
-    bindDateField(b,'qaDate'); 
+
+    const doSave=()=>{
+      const title=$('#qaTitle',b).value.trim()||'Untitled block';
+      const date=$('#qaDate',b).value||viewDate;
+      const start=$('#qaStart',b).value||nowHHMM();
+      const durationMin=clamp(+$('#qaDuration',b).value||60,5,720);
+      const categoryId=$('#qaCategory',b).value||'other';
+      let repeatDays=[];
+      if(repeat===1)repeatDays=[1,2,3,4,5];
+      if(repeat===2)repeatDays=[0,1,2,3,4,5,6];
+      if(repeat===3)repeatDays=[0,6];
+
+      const id=uid();
+      const past=isPastEnd(date,start,durationMin);
+      state.blocks.push({id,title,date,start,durationMin,categoryId,subtasks:[],repeatDays,logged:past});
+      if(past)state.completions[ckey(id,date)]={done:true,minutes:durationMin};
+
+      save();closeSheet();renderToday();renderRecap();
+      toast(past?'Added as banked':'Block added');
+    };
+
     $('#qaInput',b).addEventListener('input',preview);
     $$('#qaRepeat .pc',b).forEach(btn=>btn.addEventListener('click',()=>{
       repeat=+btn.dataset.repeat;
       $$('#qaRepeat .pc',b).forEach(x=>x.classList.toggle('on',x===btn));
     }));
-  const doSave=()=>{
-    const title=$('#qaTitle',b).value.trim()||'Untitled block';
-    const date=$('#qaDate',b).value||viewDate;
-    const start=$('#qaStart',b).value||nowHHMM();
-    const durationMin=clamp(+$('#qaDuration',b).value||60,5,720);
-    const categoryId=$('#qaCategory',b).value||'other';
-    let repeatDays=[];
-    if(repeat===1)repeatDays=[1,2,3,4,5];
-    if(repeat===2)repeatDays=[0,1,2,3,4,5,6];
-    if(repeat===3)repeatDays=[0,6];
-
-    const id=uid();
-    const past=isPastEnd(date,start,durationMin);
-    state.blocks.push({id,title,date,start,durationMin,categoryId,subtasks:[],repeatDays,logged:past});
-    if(past)state.completions[ckey(id,date)]={done:true,minutes:durationMin};
-
-    save();closeSheet();renderToday();renderRecap();
-    toast(past?'Added as banked':'Block added');
-  };
     $('#qaSave',b).addEventListener('click',doSave);
-    ['#qaInput','#qaTitle','#qaDate','#qaStart','#qaDuration','#qaCategory'].forEach(sel=>{
+    ['#qaInput','#qaTitle','#qaStart','#qaDuration'].forEach(sel=>{
       const el=$(sel,b); if(!el)return;
       el.addEventListener('keydown',e=>{
         if(e.key==='Enter'){
