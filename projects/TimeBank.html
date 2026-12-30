@@ -361,6 +361,12 @@ function fmtCustom(s){
 }
 const until=k=>{const t=new Date();t.setHours(0,0,0,0);const g=fk(k);g.setHours(0,0,0,0);return Math.round((g-t)/864e5)};
 const ldate=d=>d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+  function isPastEnd(dateStr,start,durationMin){
+  const d=fk(dateStr);
+  const [h,m]=(start||'0:0').split(':').map(Number);
+  d.setHours(h||0,m||0,0,0);
+  return d.getTime()+durationMin*60000<=Date.now();
+}
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2400)}
 
 /* ============ ALERTS ============ */
@@ -1251,8 +1257,17 @@ function renderRecap(){
   const barRow=(label,val,cls)=>`<div class="cr"><div class="cl">${label}</div><div class="cbw"><div class="cb ${cls}" style="width:${clamp(val/maxDay*100,0,100)}%">${dur(val)}</div></div></div>`;
 
   const catTotals={};
-  for(const k of days)for(const s of state.sessions.filter(x=>x.date===k&&!x.focusOnly)){
-    catTotals[s.categoryId]=(catTotals[s.categoryId]||0)+s.minutes;
+  for(const k of days){
+    const daySessions=state.sessions.filter(x=>x.date===k&&!x.focusOnly);
+    for(const s of daySessions)
+      catTotals[s.categoryId]=(catTotals[s.categoryId]||0)+s.minutes;
+    const covered=new Set(daySessions.filter(s=>s.blockId).map(s=>s.blockId));
+    for(const [ck,c] of Object.entries(state.completions)){
+      const [bid,date]=ck.split('|');
+      if(date!==k||!c.done||!c.minutes||covered.has(bid))continue;
+      const blk=state.blocks.find(x=>x.id===bid);
+      if(blk)catTotals[blk.categoryId]=(catTotals[blk.categoryId]||0)+c.minutes;
+    }
   }
   const totalCat=Object.values(catTotals).reduce((a,b)=>a+b,0)||1;
   const catRows=Object.entries(catTotals).sort((a,b)=>b[1]-a[1]).map(([id,m])=>{
@@ -1364,20 +1379,25 @@ function openQuickAdd(opts={}){
       repeat=+btn.dataset.repeat;
       $$('#qaRepeat .pc',b).forEach(x=>x.classList.toggle('on',x===btn));
     }));
-    const doSave=()=>{
-      const title=$('#qaTitle',b).value.trim()||'Untitled block';
-      const date=$('#qaDate',b).value||viewDate;
-      const start=$('#qaStart',b).value||nowHHMM();
-      const durationMin=clamp(+$('#qaDuration',b).value||60,5,720);
-      const categoryId=$('#qaCategory',b).value||'other';
-      let repeatDays=[];
-      if(repeat===1)repeatDays=[1,2,3,4,5];
-      if(repeat===2)repeatDays=[0,1,2,3,4,5,6];
-      if(repeat===3)repeatDays=[0,6];
-      state.blocks.push({id:uid(),title,date,start,durationMin,categoryId,subtasks:[],repeatDays});
-      save();closeSheet();renderToday();renderRecap();
-      toast('Block added');
-    };
+  const doSave=()=>{
+    const title=$('#qaTitle',b).value.trim()||'Untitled block';
+    const date=$('#qaDate',b).value||viewDate;
+    const start=$('#qaStart',b).value||nowHHMM();
+    const durationMin=clamp(+$('#qaDuration',b).value||60,5,720);
+    const categoryId=$('#qaCategory',b).value||'other';
+    let repeatDays=[];
+    if(repeat===1)repeatDays=[1,2,3,4,5];
+    if(repeat===2)repeatDays=[0,1,2,3,4,5,6];
+    if(repeat===3)repeatDays=[0,6];
+
+    const id=uid();
+    const past=isPastEnd(date,start,durationMin);
+    state.blocks.push({id,title,date,start,durationMin,categoryId,subtasks:[],repeatDays,logged:past});
+    if(past)state.completions[ckey(id,date)]={done:true,minutes:durationMin};
+
+    save();closeSheet();renderToday();renderRecap();
+    toast(past?'Added as banked':'Block added');
+  };
     $('#qaSave',b).addEventListener('click',doSave);
     ['#qaInput','#qaTitle','#qaDate','#qaStart','#qaDuration','#qaCategory'].forEach(sel=>{
       const el=$(sel,b); if(!el)return;
