@@ -360,7 +360,55 @@ function fmtCustom(s){
   return h?`${h}h${m?` ${m}m`:''}`:`${m}`;
 }
 const until=k=>{const t=new Date();t.setHours(0,0,0,0);const g=fk(k);g.setHours(0,0,0,0);return Math.round((g-t)/864e5)};
-const ldate=d=>d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+
+  const ldate=d=>d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+  function dmyFromISO(iso){
+  if(!iso)return '';
+  const d=fk(iso);
+  if(isNaN(d.getTime()))return '';
+  return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
+}
+function isoFromDMY(str){
+  const m=String(str||'').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$/);
+  if(!m)return null;
+  let a=+m[1], b=+m[2], y=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):new Date().getFullYear();
+  let day,mon;
+  if(a>12){day=a;mon=b}
+  else if(b>12){day=b;mon=a}
+  else{day=a;mon=b} // default DD/MM
+  const d=new Date(y,mon-1,day);
+  if(isNaN(d)||d.getMonth()!==mon-1||d.getDate()!==day)return null;
+  return dk(d);
+}
+function dateField(id,iso,label='Date'){
+  return `<div class="fld"><label>${label}</label>
+    <div style="display:flex;gap:8px">
+      <input type="text" class="sni" id="${id}Display" value="${dmyFromISO(iso)}" placeholder="DD/MM/YYYY" inputmode="numeric" autocomplete="off" style="flex:1">
+      <div class="dw" style="flex:0 0 44px;height:42px">
+        <button type="button" class="bs" style="width:100%;height:100%;padding:0;font-size:18px">📅</button>
+        <input type="date" class="dp" id="${id}" value="${iso}">
+      </div>
+    </div>
+  </div>`;
+}
+function bindDateField(root,id){
+  const disp=$('#'+id+'Display',root), hid=$('#'+id,root);
+  if(!disp||!hid)return;
+  disp.addEventListener('input',()=>{
+    const iso=isoFromDMY(disp.value);
+    if(iso)hid.value=iso;
+  });
+  disp.addEventListener('blur',()=>{
+    const iso=isoFromDMY(disp.value)||hid.value;
+    hid.value=iso; disp.value=dmyFromISO(iso);
+  });
+  hid.addEventListener('change',()=>{disp.value=dmyFromISO(hid.value)});
+}
+function setDateField(root,id,iso){
+  const disp=$('#'+id+'Display',root), hid=$('#'+id,root);
+  if(hid)hid.value=iso;
+  if(disp)disp.value=dmyFromISO(iso);
+}
   function isPastEnd(dateStr,start,durationMin){
   const d=fk(dateStr);
   const [h,m]=(start||'0:0').split(':').map(Number);
@@ -801,8 +849,14 @@ function parseQuick(s,now=new Date()){
   }
   if(!dt&&(m=take(/\bin\s+(\d+)\s+days?\b/i)))dt=addD(t0,+m[1]);
   if(!dt&&(m=take(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/))){
+    let a=+m[1], b2=+m[2];
     const y=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):t0.getFullYear();
-    const d=new Date(y,+m[1]-1,+m[2]); if(!isNaN(d))dt=d;
+    let day, mon;
+    if(a>12){day=a;mon=b2}
+    else if(b2>12){day=b2;mon=a}
+    else{day=a;mon=b2} // default DD/MM
+    const d=new Date(y,mon-1,day);
+    if(!isNaN(d)&&d.getMonth()===mon-1&&d.getDate()===day)dt=d;
   }
   if(!dt&&(m=take(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s+(\d{1,2})\b/i))){
     const mo=MO[m[1].toLowerCase().slice(0,4)]??MO[m[1].toLowerCase().slice(0,3)];
@@ -1335,13 +1389,8 @@ function openQuickAdd(opts={}){
     <div class="div"></div>
     <div class="fld"><label>Title</label><input id="qaTitle" placeholder="Block title"></div>
     <div class="fr">
-      <div class="fld"><label>Date</label><input type="date" id="qaDate" value="${opts.date||viewDate}"></div>
-      <div class="fld"><label>Start time</label>
-        <div style="display:flex;gap:8px">
-          <input type="time" id="qaStart" value="${opts.start||nowHHMM()}" style="flex:1">
-          <button class="bs" id="qaNow" type="button" style="width:auto;padding:10px 14px;font-size:13px">Now</button>
-        </div>
-      </div>
+      ${dateField('qaDate', opts.date||viewDate, 'Date')}
+      <div class="fld"><label>Start time</label><input type="time" id="qaStart" value="${opts.start||nowHHMM()}"></div>
     </div>
     <div class="fr">
       <div class="fld"><label>Duration (min)</label><input type="number" id="qaDuration" min="5" step="5" value="${state.settings.defaultDuration}"></div>
@@ -1369,11 +1418,12 @@ function openQuickAdd(opts={}){
       $('#qaPreview',b).innerHTML=[dTxt,t12(p.start),dur(p.durationMin),`${c.emoji} ${c.name}`]
         .map(x=>`<span class="pch">${esc(x)}</span>`).join('');
       $('#qaTitle',b).value=p.title;
-      $('#qaDate',b).value=p.dateKey;
+      setDateField(b,'qaDate',p.dateKey);
       $('#qaStart',b).value=p.start;
       $('#qaDuration',b).value=p.durationMin;
       $('#qaCategory',b).value=p.categoryId;
     };
+    bindDateField(b,'qaDate'); 
     $('#qaInput',b).addEventListener('input',preview);
     $$('#qaRepeat .pc',b).forEach(btn=>btn.addEventListener('click',()=>{
       repeat=+btn.dataset.repeat;
@@ -1420,7 +1470,7 @@ function openLogPast(){
     <div class="fld"><label>What did you do?</label><input id="lpTitle" placeholder="e.g. Drawing practice"></div>
     <div class="fr">
       <div class="fld"><label>Category</label><select id="lpCategory">${catOpts}</select></div>
-      <div class="fld"><label>Date</label><input type="date" id="lpDate" value="${viewDate}"></div>
+      ${dateField('lpDate', viewDate, 'Date')}
     </div>
     <div class="fr">
       <div class="fld"><label>Duration (min)</label><input type="number" id="lpDuration" min="1" step="5" value="30"></div>
@@ -1439,6 +1489,7 @@ function openLogPast(){
     <button class="bp" id="lpSave">Save deposit</button>
   `, b=>{
     let energy=null;
+    bindDateField(b,'lpDate');
     $('#lpNow',b).addEventListener('click',()=>{$('#lpStart',b).value=nowHHMM()});
     $$('#lpEnergy .eb',b).forEach(btn=>btn.addEventListener('click',()=>{
       energy=btn.dataset.energy;
@@ -1560,6 +1611,7 @@ function openDeposit(id){
     <button class="bd" id="depDel">Delete deposit</button>
   `, bd=>{
     let energy=s.energy;
+    bindDateField(bd,'depDate');
     $$('#depEnergy .eb',bd).forEach(btn=>btn.addEventListener('click',()=>{
       energy=energy===btn.dataset.energy?null:btn.dataset.energy;
       $$('#depEnergy .eb',bd).forEach(x=>x.style.borderColor=x.dataset.energy===energy?'rgb(var(--ac))':'transparent');
@@ -1587,12 +1639,13 @@ function openCountdown(id){
   sheet('Countdown',`
     <div class="fld"><label>What's coming up?</label><input id="cdTitle" value="${c?esc(c.title):''}" placeholder="e.g. Math test"></div>
     <div class="fr">
-      <div class="fld"><label>Date</label><input type="date" id="cdDate" value="${c?c.date:kadd(today(),1)}"></div>
+      ${dateField('cdDate', c?c.date:kadd(today(),1), 'Date')}
       <div class="fld"><label>Color</label><input type="color" id="cdColor" value="${c?c.color:'#8b5cf6'}" style="height:42px;padding:4px"></div>
     </div>
     <button class="bp" id="cdSave">Save countdown</button>
     ${c?`<div style="margin-top:10px"><button class="bd" id="cdDel">Delete countdown</button></div>`:''}
   `, bd=>{
+    bindDateField(bd,'cdDate');
     $('#cdSave',bd).addEventListener('click',()=>{
       const title=$('#cdTitle',bd).value.trim(); if(!title){toast('Give it a name');return}
       const date=$('#cdDate',bd).value; const color=$('#cdColor',bd).value;
@@ -1877,6 +1930,7 @@ function openTplApply(id){
     <button class="bp" id="tplApplyConfirm">Add blocks to schedule</button>
   `, bd=>{
     let repeat=0;
+        bindDateField(bd,'tplApplyDate');
     $$('#tplRepeatRow .pc',bd).forEach(btn=>btn.addEventListener('click',()=>{
       repeat=+btn.dataset.repeat;
       $$('#tplRepeatRow .pc',bd).forEach(x=>x.classList.toggle('on',x===btn));
