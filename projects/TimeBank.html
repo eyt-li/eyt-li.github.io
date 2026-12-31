@@ -613,6 +613,7 @@ function norm(r){
   return{
     categories:cats,
     blocks:Array.isArray(r.blocks)?r.blocks:[],
+    routines:Array.isArray(r.routines)?r.routines:[],
     countdowns:Array.isArray(r.countdowns)?r.countdowns:[],
     sessions:Array.isArray(r.sessions)?r.sessions:[],
     templates:Array.isArray(r.templates)?r.templates:[],
@@ -667,8 +668,8 @@ function seed(){
   const completions={}; completions[`${blocks[0].id}|${tk}`]={done:true,minutes:390};
   return{
     categories:CATS.map(c=>({...c,isDefault:true})),
-    blocks,countdowns,sessions,completions,templates:[],remindersShown:{},
-    settings:{theme:'light',palette:'mint',focusMin:25,breakMin:5,remindersEnabled:false,reminderLeadMin:5,dayStartHour:6,dayEndHour:24,defaultDuration:60,weekStart:1},
+    blocks,countdowns,sessions,completions,templates:[],remindersShown:{},routines:[],
+    settings:{theme:'light',palette:'violet',focusMin:25,breakMin:5,remindersEnabled:false,reminderLeadMin:5,dayStartHour:6,dayEndHour:24,defaultDuration:60,weekStart:1},
     timer:{...IDLE},
   };
 }
@@ -960,6 +961,7 @@ function renderToday(){
         <button class="bs" style="margin-bottom:8px" data-act="quickfocus">⏱️ Start focus timer</button>
         <button class="bs" style="margin-bottom:8px" data-act="logpast">+ Deposit past activity</button>
         <button class="bs" style="margin-bottom:8px" data-act="addblock">+ Add scheduled block</button>
+        <button class="bs" style="margin-bottom:8px" data-act="addroutine">🔁 Add repeating routine</button>
         ${bl.length?`<button class="bs" style="margin-bottom:8px" data-act="savetpl">📋 Save day as template</button>`:''}
         ${overdue.length?`<button class="bs" style="margin-bottom:8px" data-act="reschedule">↪ Reschedule ${overdue.length} overdue</button>`:''}
       </div>
@@ -1015,7 +1017,7 @@ function renderTimeline(bl,tk){
     let start=it.start-SH*60, d=it.dur;
     if(start<0){d+=start;start=0}
     if(start>=totalH)continue;
-    d=Math.min(d,totalH-start); if(d<20)d=20;
+    d=Math.min(d,totalH-start);     let minD=20;     if(it.kind==='block' && it.ref.routineId){       const rr=state.routines.find(x=>x.id===it.ref.routineId);       if(rr) minD=Math.max(2,Math.min(20,(rr.intervalMin||15)-2));     }     if(d<minD)d=minD;
     const top=start/60*HOUR_PX, h=d/60*HOUR_PX;
     const short=h<24?'short':'';
     if(it.kind==='block'){
@@ -1427,7 +1429,7 @@ function openQuickAdd(opts={}){
     </div></div>
     <button class="bp" id="qaSave">Add to schedule</button>
     <div class="div"></div>
-    <button class="bs" id="qaLogPast">Log something I already did →</button>
+    <button class="bs" id="qaLogPast">Log something I already did →</button>     <button class="bs" id="qaRoutine" style="margin-top:8px">🔁 Add repeating routine →</button>   `, b=>{
   `, b=>{
     let repeat=0;
     bindDateField(b,'qaDate');
@@ -1485,9 +1487,90 @@ function openQuickAdd(opts={}){
       });
     });
     $('#qaLogPast',b).addEventListener('click',()=>{closeSheet();openLogPast()});
+    $('#qaRoutine',b).addEventListener('click',()=>{closeSheet();openRoutineSheet()});
   });
 }
 
+
+function generateRoutineBlocks(r){
+  state.blocks=state.blocks.filter(b=>b.routineId!==r.id);
+  const sm=mod(r.start), em=mod(r.end);
+  const iv=Math.max(5,+r.intervalMin||15), du=Math.max(1,+r.durationMin||5);
+  const repeatDays=r.repeatDays&&r.repeatDays.length?[...r.repeatDays]:[];
+  let count=0;
+  for(let t=sm;t+du<=em;t+=iv){
+    state.blocks.push({
+      id:uid(), routineId:r.id, title:r.title, date:r.date||today(),
+      start:hhmm(t), durationMin:du, categoryId:r.categoryId,
+      subtasks:[], repeatDays, logged:false
+    });
+    count++;
+  }
+  return count;
+}
+
+function openRoutineSheet(routineId){
+  const r=routineId?state.routines.find(x=>x.id===routineId):null;
+  const catOpts=state.categories.map(c=>`<option value="${c.id}" ${r&&r.categoryId===c.id?'selected':''}>${c.emoji} ${esc(c.name)}</option>`).join('');
+  const rep=r?(r.repeatDays?.length===7?2:r.repeatDays?.length===5?1:(r.repeatDays?.length===2&&r.repeatDays.includes(0)&&r.repeatDays.includes(6)?3:0)):2;
+  const start=r?r.start:'09:00';
+  const end=r?r.end:'18:00';
+  const every=r?r.intervalMin:15;
+  const duration=r?r.durationMin:5;
+
+  sheet(r?'Edit repeating routine':'Add repeating routine',`
+    <div class="fld"><label>Title</label><input id="rtTitle" value="${r?esc(r.title):'Take a break'}" placeholder="e.g. Take a break"></div>
+    <div class="fld"><label>Category</label><select id="rtCategory">${catOpts}</select></div>
+    <div class="fr">
+      <div class="fld"><label>Start time</label><input type="time" id="rtStart" value="${start}"></div>
+      <div class="fld"><label>End time</label><input type="time" id="rtEnd" value="${end}"></div>
+    </div>
+    <div class="fr">
+      <div class="fld"><label>Every (min)</label><input type="number" id="rtEvery" min="5" step="5" value="${every}"></div>
+      <div class="fld"><label>Duration (min)</label><input type="number" id="rtDuration" min="1" step="1" value="${duration}"></div>
+    </div>
+    <div class="fld"><label>Repeat weekly</label><div id="rtRepeat" class="pr">
+      <button class="pc ${rep===0?'on':''}" data-repeat="0">This day only</button>
+      <button class="pc ${rep===1?'on':''}" data-repeat="1">Mon–Fri</button>
+      <button class="pc ${rep===2?'on':''}" data-repeat="2">Every day</button>
+      <button class="pc ${rep===3?'on':''}" data-repeat="3">Weekends</button>
+    </div></div>
+    <button class="bp" id="rtSave">${r?'Save routine':'Add routine'}</button>
+    ${r?`<div style="margin-top:10px"><button class="bd" id="rtDel">Delete routine</button></div>`:''}
+  `, bd=>{
+    let repeat=rep;
+    $$('#rtRepeat .pc',bd).forEach(btn=>btn.addEventListener('click',()=>{
+      repeat=+btn.dataset.repeat;
+      $$('#rtRepeat .pc',bd).forEach(x=>x.classList.toggle('on',x===btn));
+    }));
+    $('#rtSave',bd).addEventListener('click',()=>{
+      const title=$('#rtTitle',bd).value.trim()||'Break';
+      const categoryId=$('#rtCategory',bd).value||'rest';
+      const start=$('#rtStart',bd).value||'09:00';
+      const end=$('#rtEnd',bd).value||'18:00';
+      const intervalMin=clamp(+$('#rtEvery',bd).value||15,5,720);
+      const durationMin=clamp(+$('#rtDuration',bd).value||5,1,720);
+      if(mod(end)<=mod(start)){toast('End time must be after start');return}
+      let repeatDays=[];
+      if(repeat===1)repeatDays=[1,2,3,4,5];
+      if(repeat===2)repeatDays=[0,1,2,3,4,5,6];
+      if(repeat===3)repeatDays=[0,6];
+      const routine=r||{id:uid(),createdAt:Date.now()};
+      Object.assign(routine,{title,categoryId,start,end,intervalMin,durationMin,repeatDays,date:viewDate});
+      if(!r)state.routines.push(routine);
+      const count=generateRoutineBlocks(routine);
+      save();closeSheet();renderToday();renderRecap();
+      toast(count?`Added ${count} occurrence${count===1?'':'s'}`:'No occurrences fit that window');
+    });
+    $('#rtDel',bd)?.addEventListener('click',()=>{
+      if(!r)return;
+      state.blocks=state.blocks.filter(b=>b.routineId!==r.id);
+      state.routines=state.routines.filter(x=>x.id!==r.id);
+      save();closeSheet();renderToday();renderRecap();toast('Routine deleted');
+    });
+  });
+}
+  
 /* ============ SHEETS: LOG PAST ============ */
 function openLogPast(){
   const catOpts=state.categories.map(c=>`<option value="${c.id}">${c.emoji} ${esc(c.name)}</option>`).join('');
@@ -1569,6 +1652,8 @@ function openBlock(id){
     <button class="bp" id="blkSave" style="margin-bottom:8px">Save changes</button>
     ${!b.repeatDays?.length?`<button class="bs" id="blkToggle" style="margin-bottom:8px">${done?'Mark as not done':'Mark as done'}</button>`:`<button class="bs" id="blkToggle" style="margin-bottom:8px">${done?'Mark as not done':'Mark as done'}</button>`}
     <button class="bs" id="blkDel" style="margin-bottom:8px;background:#fee2e2;color:#b91c1c">Delete block</button>
+        ${b.routineId?`<button class="bs" id="blkEditRoutine" style="margin-bottom:8px">🔁 Edit repeating routine</button>
+<button class="bd" id="blkDelRoutine" style="margin-bottom:8px">Delete whole routine</button>`:''}
     ${b.repeatDays?.length?`<p class="mu sm" style="text-align:center">This block repeats weekly.</p>`:''}
   `, bd=>{
     const subsArr=()=>b.subtasks||(b.subtasks=[]);
@@ -1601,6 +1686,12 @@ function openBlock(id){
       const k=ckey(b.id,tk);
       state.completions[k]=done?{done:false}:{done:true,minutes:b.durationMin};
       save(); closeSheet(); renderToday(); renderRecap();
+    });
+        $('#blkEditRoutine',bd)?.addEventListener('click',()=>{closeSheet();openRoutineSheet(b.routineId)});
+    $('#blkDelRoutine',bd)?.addEventListener('click',()=>{
+      state.blocks=state.blocks.filter(x=>x.routineId!==b.routineId);
+      state.routines=state.routines.filter(x=>x.id!==b.routineId);
+      save();closeSheet();renderToday();renderRecap();toast('Routine deleted');
     });
     $('#blkDel',bd).addEventListener('click',()=>{
       state.blocks=state.blocks.filter(x=>x.id!==b.id);
@@ -2014,8 +2105,10 @@ document.addEventListener('click',e=>{
       case 'sched':openSchedule();return;
       case 'sched-open':{
         const type=act.dataset.type;
-        if(type==='deposit')openDeposit(act.dataset.id);
-        else openBlock(act.dataset.id);
+        const id=act.dataset.id;
+        if(type==='deposit')openDeposit(id);
+        else if(type==='routine')openRoutineSheet(id);
+        else openBlock(id);
         return;
       }
       case 'fab':openQuickAdd();return;
@@ -2026,6 +2119,7 @@ document.addEventListener('click',e=>{
       case 'logpast':openLogPast();return;
       case 'countdown':openCountdown(id);return;
       case 'addcd':openCountdown(null);return;
+      case 'addroutine': openRoutineSheet(); return; 
       case 'quickfocus':{
         startTimer({mode:'countdown',title:'Focus session',categoryId:'other',
           targetSec:state.settings.focusMin*60,focusOnly:true});
@@ -2109,25 +2203,34 @@ setInterval(()=>{
 function scheduleHtml(){
   const dk=viewDate, wd0=wd(dk);
   const items=[];
-
+  const routineMap={};
   for(const b of state.blocks){
     const recurring=!!(b.repeatDays&&b.repeatDays.length);
     const match=recurring?b.repeatDays.includes(wd0):b.date===dk;
-    if(!match)continue;
-    items.push({id:b.id,type:'block',start:b.start,title:b.title,cat:catOf(b.categoryId),recurring});
+    if(!match) continue;
+    if(b.routineId){
+      const r=state.routines.find(x=>x.id===b.routineId);
+      if(!routineMap[b.routineId]){
+        routineMap[b.routineId]={count:0,first:b.start,title:r?r.title:b.title,cat:catOf(b.categoryId)};
+      }
+      routineMap[b.routineId].count++;
+      if(mod(b.start)<mod(routineMap[b.routineId].first))routineMap[b.routineId].first=b.start;
+    }else{
+      items.push({id:b.id,type:'block',start:b.start,title:b.title,cat:catOf(b.categoryId),recurring});
+    }
+  }
+  for(const [rid,g] of Object.entries(routineMap)){
+    items.push({id:rid,type:'routine',start:g.first,title:`${g.title} ×${g.count}`,cat:g.cat,recurring:true});
   }
   for(const s of state.sessions){
     if(s.date!==dk||s.focusOnly)continue;
     const st=(s.atMin!==null&&s.atMin!==undefined)?hhmm(s.atMin):'00:00';
     items.push({id:s.id,type:'deposit',start:st,title:s.title,cat:catOf(s.categoryId),deposit:true});
   }
-
   items.sort((a,b)=>mod(a.start)-mod(b.start));
-
   const isT=dk===today();
   const lbl=isT?'Today':ldate(fk(dk));
-  if(!items.length)return `<div class="sched-date">${lbl}</div><div class="sched-empty">Nothing on this day.</div>`;
-
+  if(!items.length) return `<div class="sched-date">${lbl}</div><div class="sched-empty">Nothing on this day.</div>`;
   let html=`<div class="sched-date">${lbl}</div>`;
   for(const it of items){
     html+=`<div class="sched-item ${it.recurring?'recurring':''} ${it.deposit?'deposit':''} ${isT?'today':''}"
