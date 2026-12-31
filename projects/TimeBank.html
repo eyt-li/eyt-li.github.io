@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#7c5cff">
+<meta name="theme-color" content="#10a380">
 <title>TimeBank</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%2310a380'/%3E%3Ccircle%20cx='32'%20cy='35'%20r='17'%20fill='none'%20stroke='%23fff'%20stroke-width='5'/%3E%3Cpath%20d='M32%2025v11l7%205'%20fill='none'%20stroke='%23fff'%20stroke-width='5'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3Crect%20x='26'%20y='9'%20width='12'%20height='6'%20rx='3'%20fill='%23fff'/%3E%3C/svg%3E">
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%2310a380'/%3E%3Ccircle%20cx='32'%20cy='35'%20r='17'%20fill='none'%20stroke='%23fff'%20stroke-width='5'/%3E%3Cpath%20d='M32%2025v11l7%205'%20fill='none'%20stroke='%23fff'%20stroke-width='5'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3Crect%20x='26'%20y='9'%20width='12'%20height='6'%20rx='3'%20fill='%23fff'/%3E%3C/svg%3E">
 <meta name="apple-mobile-web-app-title" content="TimeBank">
 <style>
-:root{--bg:249 250 252;--s:255 255 255;--s2:243 244 249;--bd:227 230 238;--tx:24 27 36;--mu:122 129 148;--ac:124 92 255;--acs:239 235 255;--r:16px}
+:root{--bg:249 250 252;--s:255 255 255;--s2:243 244 249;--bd:227 230 238;--tx:24 27 36;--mu:122 129 148;--ac:16 163 128;--acs:226 247 240;--r:16px}
 .dark{--bg:13 14 19;--s:22 24 32;--s2:30 33 43;--bd:45 49 62;--tx:236 238 245;--mu:148 155 175}
 [data-p=violet]{--ac:124 92 255;--acs:239 235 255}
 [data-p=mint]{--ac:16 163 128;--acs:226 247 240}
@@ -620,7 +620,7 @@ function norm(r){
     remindersShown:r.remindersShown&&typeof r.remindersShown==='object'?r.remindersShown:{},
     settings:{
       theme:r.settings?.theme==='dark'?'dark':'light',
-      palette:['violet','mint','peach','sky'].includes(r.settings?.palette)?r.settings.palette:'violet',
+      palette:['violet','mint','peach','sky'].includes(r.settings?.palette)?r.settings.palette:'mint',
       focusMin:+r.settings?.focusMin||25,
       breakMin:+r.settings?.breakMin||5,
       remindersEnabled:!!r.settings?.remindersEnabled,
@@ -668,7 +668,7 @@ function seed(){
   return{
     categories:CATS.map(c=>({...c,isDefault:true})),
     blocks,countdowns,sessions,completions,templates:[],remindersShown:{},
-    settings:{theme:'light',palette:'violet',focusMin:25,breakMin:5,remindersEnabled:false,reminderLeadMin:5,dayStartHour:6,dayEndHour:24,defaultDuration:60,weekStart:1},
+    settings:{theme:'light',palette:'mint',focusMin:25,breakMin:5,remindersEnabled:false,reminderLeadMin:5,dayStartHour:6,dayEndHour:24,defaultDuration:60,weekStart:1},
     timer:{...IDLE},
   };
 }
