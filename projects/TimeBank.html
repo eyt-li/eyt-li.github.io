@@ -265,7 +265,7 @@ svg.i{width:20px;height:20px;flex-shrink:0}
   /* ===== clearer buttons ===== */
 :root{--btn:228 232 244;--btn-hover:217 222 239;--btn-active:205 211 232;--btn-bd:186 194 216;--btn-tx:34 39 54;--btn-sh:0 1px 2px rgba(15,20,40,.14),0 2px 6px rgba(15,20,40,.08)}
 .dark{--btn:40 44 59;--btn-hover:50 55 73;--btn-active:60 66 87;--btn-bd:84 91 115;--btn-tx:236 238 245;--btn-sh:0 1px 2px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.3)}
-.bs,.tbn,.pc,.ib,.dnb,.sx,.cdc,.cda{background:rgb(var(--btn));border:1px solid rgb(var(--btn-bd));color:rgb(var(--btn-tx));box-shadow:var(--btn-sh))}
+.bs,.tbn,.pc,.ib,.dnb,.sx,.cdc,.cda{background:rgb(var(--btn));border:1px solid rgb(var(--btn-bd));color:rgb(var(--btn-tx));box-shadow:var(--btn-sh)}
 .cda{border-style:dashed}
 .eb{background:rgb(var(--btn));border:2px solid rgb(var(--btn-bd));color:rgb(var(--btn-tx));box-shadow:var(--btn-sh)}
 .eb:hover{border-color:rgb(var(--ac));background:rgb(var(--btn-hover))}
@@ -1429,7 +1429,8 @@ function openQuickAdd(opts={}){
     </div></div>
     <button class="bp" id="qaSave">Add to schedule</button>
     <div class="div"></div>
-    <button class="bs" id="qaLogPast">Log something I already did →</button>     <button class="bs" id="qaRoutine" style="margin-top:8px">🔁 Add repeating routine →</button>   `, b=>{
+    <button class="bs" id="qaLogPast">Log something I already did →</button>
+    <button class="bs" id="qaRoutine" style="margin-top:8px">🔁 Add repeating routine →</button>
   `, b=>{
     let repeat=0;
     bindDateField(b,'qaDate');
@@ -1708,7 +1709,7 @@ function openDeposit(id){
       <p class="est">${c.emoji} ${esc(c.name)} · ✓ banked</p>
       <div class="fld"><label>Title</label><input id="depTitle" value="${esc(s.title)}"></div>
       <div class="fr">
-        <div class="fld"><label>Date</label><input type="date" id="depDate" value="${s.date}"></div>
+        ${dateField('depDate', s.date, 'Date')}
         <div class="fld"><label>Duration (min)</label><input type="number" id="depDur" min="1" step="5" value="${s.minutes}"></div>
       </div>
       <div class="fr">
@@ -2034,7 +2035,7 @@ function openTplApply(id){
   const t=state.templates.find(x=>x.id===id); if(!t)return;
   sheet('Apply template',`
     <p style="margin:0 0 16px;font-size:14px;line-height:1.5">This will add <strong>${t.blocks.length} block${t.blocks.length===1?'':'s'}</strong> from “${esc(t.name)}” to the schedule.</p>
-    <div class="fld"><label>Apply to date</label><input type="date" id="tplApplyDate" value="${viewDate}"></div>
+    ${dateField('tplApplyDate', viewDate, 'Apply to date')}
     <div class="fld"><label>Repeat weekly (optional)</label>
       <div class="pr" id="tplRepeatRow">
         <button class="pc on" data-repeat="0">None</button>
