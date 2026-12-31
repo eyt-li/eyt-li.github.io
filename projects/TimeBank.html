@@ -258,7 +258,27 @@ svg.i{width:20px;height:20px;flex-shrink:0}
 .mentor-card .em{font-size:22px;flex-shrink:0;line-height:1}
 .mentor-card .ttl{font-size:13px;font-weight:700;margin-bottom:3px}
 .mentor-card .body{font-size:13px;color:rgb(var(--mu));line-height:1.45}
-  
+
+  /* ===== clearer buttons ===== */
+:root{--btn:228 232 244;--btn-hover:217 222 239;--btn-active:205 211 232;--btn-bd:186 194 216;--btn-tx:34 39 54;--btn-sh:0 1px 2px rgba(15,20,40,.14),0 2px 6px rgba(15,20,40,.08)}
+.dark{--btn:40 44 59;--btn-hover:50 55 73;--btn-active:60 66 87;--btn-bd:84 91 115;--btn-tx:236 238 245;--btn-sh:0 1px 2px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.3)}
+.bs,.tbn,.pc,.ib,.dnb,.sx,.cdc,.cda{background:rgb(var(--btn));border:1px solid rgb(var(--btn-bd));color:rgb(var(--btn-tx));box-shadow:var(--btn-sh))}
+.cda{border-style:dashed}
+.eb{background:rgb(var(--btn));border:2px solid rgb(var(--btn-bd));color:rgb(var(--btn-tx));box-shadow:var(--btn-sh)}
+.eb:hover{border-color:rgb(var(--ac));background:rgb(var(--btn-hover))}
+.bs:hover,.tbn:hover,.ib:hover,.sx:hover,.cdc:hover,.cda:hover{background:rgb(var(--btn-hover))}
+.bs:active,.tbn:active,.ib:active,.sx:active,.cda:active,.pc:active{background:rgb(var(--btn-active));transform:scale(.98)}
+.nb:hover{background:rgb(var(--btn))}
+.mt{background:rgb(var(--btn));border:1px solid rgb(var(--btn-bd))}
+.mt button{color:rgb(var(--btn-tx))}
+.mt button.on{background:rgb(var(--s));box-shadow:var(--btn-sh)}
+.pc.on,.pc:hover{background:rgb(var(--acs));color:rgb(var(--ac));border-color:rgb(var(--ac)/.45)}
+.bp,.tbn.pri,.qa{border:1px solid rgb(var(--ac)/.55);box-shadow:0 2px 10px rgb(var(--ac)/.38)}
+.bp:active,.tbn.pri:active,.qa:active{transform:scale(.98)}
+.fld input,.fld select,.fld textarea,.sni,.suba input{border-color:rgb(var(--btn-bd))}
+.fld input:focus,.fld select:focus,.fld textarea:focus,.sni:focus,.suba input:focus{border-color:rgb(var(--ac));box-shadow:0 0 0 3px rgb(var(--ac)/.18)}
+.tg2{background:rgb(var(--btn-bd))}
+.tg2.on{background:rgb(var(--ac))}
 </style>
 </head>
 <body>
